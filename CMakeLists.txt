@@ -300,6 +300,7 @@ set(OPENFPGALOADER_SOURCE
 	src/jsonParser.cpp
 	src/main.cpp
 	src/progressBar.cpp
+	src/uart_ll.cpp
 )
 
 set(OPENFPGALOADER_HEADERS
@@ -313,6 +314,7 @@ set(OPENFPGALOADER_HEADERS
 	src/jsonParser.hpp
 	src/part.hpp
 	src/progressBar.hpp
+	src/uart_ll.hpp
 )
 
 # ===========================
