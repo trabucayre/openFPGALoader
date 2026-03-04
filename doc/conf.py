@@ -64,6 +64,10 @@ if (ROOT / "_theme").is_dir():
     }
 else:
     html_theme = "alabaster"
+    html_theme_options = {
+        "sidebar_collapse": False,
+        "sidebar_includehidden": True,
+    }
 
 htmlhelp_basename = "OFLDoc"
 

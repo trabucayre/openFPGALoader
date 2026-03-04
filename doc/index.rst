@@ -26,6 +26,7 @@ Also checkout the vendor-specific documentation:
 .. toctree::
   :caption: User Guide
   :hidden:
+  :maxdepth: 1
 
   guide/first-steps
   guide/install
@@ -35,6 +36,7 @@ Also checkout the vendor-specific documentation:
 .. toctree::
   :caption: Compatibility
   :hidden:
+  :maxdepth: 2
 
   compatibility/fpga
   compatibility/board
@@ -43,6 +45,7 @@ Also checkout the vendor-specific documentation:
 .. toctree::
   :caption: Vendors
   :hidden:
+  :maxdepth: 1
 
   vendors/anlogic
   vendors/colognechip
@@ -55,5 +58,6 @@ Also checkout the vendor-specific documentation:
 .. toctree::
   :caption: Development
   :hidden:
+  :maxdepth: 1
 
   todo

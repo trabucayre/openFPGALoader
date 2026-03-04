@@ -32,6 +32,7 @@ enum communication_type {
 	MODE_ESP,              /*! esp32c3, esp32s3 */
 	MODE_XPCU,             /*! Xilinx Platform Cable USB (XPCU) */
 	MODE_DIGILENT_ADEPT,   /*! Digilent Adept USB (Basys 2, etc.) */
+	MODE_TINYPROG,         /*! tinyFPGA */
 };
 
 /*!
@@ -137,6 +138,7 @@ static std::map <std::string, cable_t> cable_list = {
 	{"sipeed_slogic_combo8", CMSIS_CL(0xd6e7, 0x3507                                   )},
 	{"steppenprobe",       FTDI_SER(0x0403, 0x6010, FTDI_INTF_A, 0x58, 0xFB, 0x00, 0x99)},
 	{"tigard",             FTDI_SER(0x0403, 0x6010, FTDI_INTF_B, 0x08, 0x3B, 0x00, 0x00)},
+	{"tinyprog",           CABLE_DEF(MODE_TINYPROG,   0x1d50, 0x6130                   )},
 	{"usb-blaster",        CABLE_DEF(MODE_USBBLASTER, 0x09Fb, 0x6001                   )},
 	{"usb-blaster_1",      CABLE_DEF(MODE_USBBLASTER, 0x09Fb, 0x6002                   )},
 	{"usb-blaster_2",      CABLE_DEF(MODE_USBBLASTER, 0x09Fb, 0x6003                   )},

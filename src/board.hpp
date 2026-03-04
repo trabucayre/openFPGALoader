@@ -64,9 +64,10 @@ typedef struct {
 } spi_pins_conf_t;
 
 enum {
-	COMM_JTAG = (1 << 0),
-	COMM_SPI  = (1 << 1),
-	COMM_DFU  = (1 << 2),
+	COMM_JTAG     = (1 << 0),
+	COMM_SPI      = (1 << 1),
+	COMM_DFU      = (1 << 2),
+	COMM_TINYPROG = (1 << 3),
 };
 
 enum {
@@ -108,6 +109,8 @@ typedef struct {
 		{_cs, _sck, _so, _si, _holdn, _wpn}, _freq, 0, 0, -1}}
 #define DFU_BOARD(_name, _fpga_part, _cable, _vid, _pid, _alt) \
 	{_name, {"", _cable, _fpga_part, 0, 0, 0, COMM_DFU, SPI_FLASH, {}, {}, 0, _vid, _pid, _alt}}
+#define TINYPROG_BOARD(_name, _fpga_part, _freq) \
+	{_name, {"", "tinyprog", _fpga_part, 0, 0, 0, COMM_TINYPROG, SPI_FLASH, {}, {}, _freq, 0, 0, -1}}
 
 static std::map <std::string, target_board_t> board_list = {
 	JTAG_BOARD("ac701",           "xc7a200tfbg676",       "digilent",     SPI_FLASH, 0, 0, CABLE_DEFAULT),
@@ -308,7 +311,9 @@ static std::map <std::string, target_board_t> board_list = {
 	JTAG_BOARD("vmm3",            "xc7s50csga324",        "ft2232",       SPI_FLASH, 0, 0, CABLE_DEFAULT),
 	JTAG_BOARD("step-max10_v1",   "10m02scm153c8g",       "usb-blaster",  SPI_FLASH, 0, 0, CABLE_DEFAULT),
 	JTAG_BOARD("step-mxo2_v1.1",  "lcmxo2-1200hc-4mg132c", "ft232",       SPI_FLASH, 0, 0, CABLE_DEFAULT),
-	JTAG_BOARD("step-mxo2_v2",    "lcmxo2-4000hc-4mg132c", "ft232",       SPI_FLASH, 0, 0, CABLE_DEFAULT)
+	JTAG_BOARD("step-mxo2_v2",    "lcmxo2-4000hc-4mg132c", "ft232",       SPI_FLASH, 0, 0, CABLE_DEFAULT),
+
+	TINYPROG_BOARD("tinyFPGABX",  "", 9600),
 };
 
 #endif

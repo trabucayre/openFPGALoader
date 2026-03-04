@@ -53,6 +53,8 @@ option(ENABLE_DFU              "enable DFU support (requires libUSB)"         ${
 option(ENABLE_FTDI_BASED_CABLE "enable cables based on FTDI (requires libFTDI" ${ENABLE_CABLE_ALL})
 option(ENABLE_GOWIN_GWU2X      "enable Gowin GWU2X interface"                 ${ENABLE_CABLE_ALL})
 option(ENABLE_SVF_JTAG         "enable SVF support"                           ${ENABLE_CABLE_ALL})
+option(ENABLE_TINYPROG         "enable tinyProg support"                      ${ENABLE_CABLE_ALL})
+option(ENABLE_TINYPROG_FETCH_BOOTLOADER "enable tinyProg fetch bootloader"    OFF)
 option(ENABLE_USB_BLASTERI     "enable Altera USB Blaster I support"          ${ENABLE_CABLE_ALL})
 option(ENABLE_USB_BLASTERII    "enable Altera USB Blaster II support"         ${ENABLE_CABLE_ALL})
 option(ENABLE_DIGILENT_ADEPT   "enable Digilent Adept cable (requires libUSB)" ${ENABLE_CABLE_ALL})
@@ -124,6 +126,10 @@ if (ENABLE_DFU OR ENABLE_ANLOGIC_CABLE OR ENABLE_CH347 OR ENABLE_DIRTYJTAG
 		OR ENABLE_ESP_USB OR ENABLE_JLINK OR ENABLE_GOWIN_GWU2X OR USE_FX2_LL OR ENABLE_USB_SCAN
 		OR ENABLE_CMSISDAP_V2 OR ENABLE_DIGILENT_ADEPT)
 	set(USE_LIBUSB ON)
+endif()
+
+if (ENABLE_TINYPROG AND NOT ${CMAKE_SYSTEM_NAME} MATCHES "Windows")
+	set(USE_LIBUSB_LL ON)
 endif()
 
 if (ENABLE_USB_SCAN OR ENABLE_GOWIN_GWU2X)
@@ -283,6 +289,9 @@ if (USE_PKGCONFIG)
 			set(ENABLE_LIBGPIOD OFF)
 		endif()
 	endif()
+	if (ENABLE_TINYPROG AND ENABLE_TINYPROG_FETCH_BOOTLOADER)
+		pkg_check_modules(OPENSSL openssl)
+	endif(ENABLE_TINYPROG AND ENABLE_TINYPROG_FETCH_BOOTLOADER)
 endif()
 
 ####################################################################################################
@@ -607,6 +616,39 @@ if (ENABLE_XILINX_PLATFORM_CABLE_USB)
 	list(APPEND OPENFPGALOADER_HEADERS src/xilinxPlatformCableUSB.hpp)
 endif()
 
+# TinyProg support
+if (ENABLE_TINYPROG)
+	list (APPEND OPENFPGALOADER_SOURCE
+		src/tinyprog.cpp
+	)
+	list (APPEND OPENFPGALOADER_HEADERS
+		src/tinyprog.hpp
+	)
+	add_definitions(-DENABLE_TINYPROG=1)
+	if (ENABLE_TINYPROG_FETCH_BOOTLOADER)
+		if (USE_PKGCONFIG AND NOT OPENSSL_FOUND)
+			message(FATAL_ERROR "ENABLE_TINYPROG_FETCH_BOOTLOADER requires openssl")
+		endif()
+		list (APPEND OPENFPGALOADER_HEADERS
+			src/httplib.h
+		)
+		add_definitions(-DENABLE_CPP_HTTPLIB=1)
+		set_property(SOURCE src/tinyprog.cpp APPEND PROPERTY
+			COMPILE_DEFINITIONS OPENSSL_SUPPRESS_DEPRECATED
+		)
+		if (${CMAKE_SYSTEM_NAME} MATCHES "Windows")
+			# httplib requires Windows 10
+			set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -D_WIN32_WINNT=0x0A00 -DCPPHTTPLIB_OPENSSL_SUPPORT")
+		elseif (${CMAKE_SYSTEM_NAME} MATCHES "Linux")
+			set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pthread -DCPPHTTPLIB_OPENSSL_SUPPORT")
+		elseif (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
+			set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pthread -DCPPHTTPLIB_OPENSSL_SUPPORT")
+			find_library(SECURITY_LIBRARY "Security")
+			find_library(COREFOUNDATION_LIBRARY "CoreFoundation")
+		endif()
+	endif()
+endif()
+
 # Xilinx Virtual Cable
 if (ENABLE_XILINX_VIRTUAL_CABLE_CLIENT)
 list (APPEND OPENFPGALOADER_SOURCE  src/xvc_client.cpp)
@@ -637,6 +679,9 @@ endif(ENABLE_USB_BLASTERI OR ENABLE_USB_BLASTERII)
 link_directories(
 	${LIBUSB_LIBRARY_DIRS}
 	${LIBFTDI_LIBRARY_DIRS}
+	${OPENSSL_LIBRARY_DIRS}
+	${SECURITY_LIBRARY_DIRS}
+	${COREFOUNDATION_LIBRARY_DIRS}
 )
 
 if (ENABLE_LIBGPIOD)
@@ -685,6 +730,11 @@ target_link_libraries(openFPGALoader
 if (${CMAKE_SYSTEM_NAME} MATCHES "Windows")
 	# winsock provides ntohs
 	target_link_libraries(openFPGALoader ws2_32)
+	if (ENABLE_TINYPROG AND ENABLE_TINYPROG_FETCH_BOOTLOADER)
+		# httplib.h uses the Windows certificate store API for TLS
+		# (CertOpenSystemStoreW, CertGetCertificateChain, etc.)
+		target_link_libraries(openFPGALoader crypt32)
+	endif()
 	# windows_stuff.cpp uses SetupAPI for COM port enumeration
 	target_sources(openFPGALoader PRIVATE src/OS/windows_stuff.cpp)
 	list(APPEND OPENFPGALOADER_HEADERS src/OS/windows_stuff.hpp)
@@ -706,6 +756,15 @@ target_include_directories(openFPGALoader PRIVATE
 if (USE_LIBUSB_LL AND ${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
 	target_link_libraries(openFPGALoader
 		${IOKIT_LIBRARY}
+		${COREFOUNDATION_LIBRARY}
+	)
+endif()
+
+if (OPENSSL_FOUND)
+	include_directories(${OPENSSL_INCLUDE_DIRS})
+	target_link_libraries(openFPGALoader
+		${OPENSSL_LIBRARIES}
+		${SECURITY_LIBRARY}
 		${COREFOUNDATION_LIBRARY}
 	)
 endif()
@@ -835,6 +894,12 @@ if (ENABLE_XILINX_PLATFORM_CABLE_USB)
 	message("Xilinx Platform Cable USB (XPCU) support enabled")
 else()
 	message("Xilinx Platform Cable USB (XCPU) support disabled")
+endif()
+
+if (ENABLE_TINYPROG)
+	message("TinyProg support enabled")
+else()
+	message("TinyProg support disabled")
 endif()
 
 if (ENABLE_XILINX_VIRTUAL_CABLE_CLIENT)

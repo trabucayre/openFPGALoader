@@ -4,3 +4,8 @@ Cables
 ######
 
 .. include:: cable.inc
+
+.. toctree::
+  :glob:
+
+  ../cables/*

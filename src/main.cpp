@@ -49,6 +49,9 @@
 #ifdef ENABLE_LATTICESSPI_SUPPORT
 #include "latticeSSPI.hpp"
 #endif
+#ifdef ENABLE_TINYPROG
+#include "tinyprog.hpp"
+#endif
 #ifdef ENABLE_USB_SCAN
 #include "libusb_ll.hpp"
 #endif
@@ -133,6 +136,11 @@ struct arguments {
 	bool read_xadc;
 	std::string read_register;
 	std::string user_flash;
+
+	/* TinyProg cable */
+	bool tinyprog;
+	bool boot;
+	bool bootloader_update;
 };
 
 int run_xvc_server(const struct arguments &args, const cable_t &cable,
@@ -141,6 +149,10 @@ int run_xvc_server(const struct arguments &args, const cable_t &cable,
 #ifdef USE_LIBFTDI
 int spi_comm(struct arguments args, const cable_t &cable,
 	const jtag_pins_conf_t *pins_config, target_board_t *board);
+#endif
+
+#ifdef ENABLE_TINYPROG
+int tinyprog_comm(const struct arguments &args, const cable_t &cable);
 #endif
 
 int parse_opt(int argc, char **argv, struct arguments *args,
@@ -175,7 +187,10 @@ int main(int argc, char **argv)
 			false, 3721, "-",
 			"", false, {},  // mcufw conmcu, user_misc_dev_list
 			false, false, "", // read_dna, read_xadc, read_register
-			"" // user_flash
+			"", // user_flash
+
+			/* TinyProg cable */
+			false, false, false // tinyprog, boot, bootloader_update
 	};
 	/* parse arguments */
 	int ret = parse_opt(argc, argv, &args, &pins_config);
@@ -311,6 +326,15 @@ int main(int argc, char **argv)
 		return spi_comm(args, cable, &pins_config, board);
 #else
 		printError("SPI Flash Direct access: disabled at build time");
+		return EXIT_FAILURE;
+#endif
+	}
+
+	if (args.tinyprog || (board && board->mode == COMM_TINYPROG)) {
+#ifdef ENABLE_TINYPROG
+		return tinyprog_comm(args, cable);
+#else
+		printError("TinyProg: disabled at build time");
 		return EXIT_FAILURE;
 #endif
 	}
@@ -698,6 +722,50 @@ int main(int argc, char **argv)
 	delete(jtag);
 }
 
+#ifdef ENABLE_TINYPROG
+int tinyprog_comm(const struct arguments &args, const cable_t &cable)
+{
+	bool do_boot = args.boot;
+	try {
+		TinyProg tp(args.device, cable, args.freq, args.detect, args.verbose);
+		if (args.detect)  // Nothing to do: detect is performed in ctor
+			return EXIT_SUCCESS;
+
+		if (args.prg_type == Device::RD_FLASH) {
+			tp.set_out_file(args.bit_file);
+			if (!tp.dump(args.offset, args.file_size))
+				return EXIT_FAILURE;
+			return EXIT_SUCCESS;
+		}
+
+		if (args.bootloader_update) {
+			if (tp.bootloader_update(args.user_flash, args.bit_file))
+				return EXIT_SUCCESS;
+			else
+				return EXIT_FAILURE;
+		}
+		if (!args.bit_file.empty()) {
+			do_boot = true;
+			if (!tp.program(args.bit_file, "", 0, 0, false, args.verify))
+				return EXIT_FAILURE;
+		}
+
+		if (!args.user_flash.empty()) {
+			do_boot = true;
+			if (!tp.program("", args.user_flash, 0, 0, false, args.verify))
+				return EXIT_FAILURE;
+		}
+
+		if (do_boot)
+			tp.boot();
+	} catch (std::exception &e) {
+		printError(e.what());
+		return EXIT_FAILURE;
+	}
+	return EXIT_SUCCESS;
+}
+#endif
+
 #ifdef ENABLE_XVC_SERVER
 int run_xvc_server(const struct arguments &args, const cable_t &cable,
 	const jtag_pins_conf_t *pins_config)
@@ -1071,8 +1139,12 @@ int parse_opt(int argc, char **argv, struct arguments *args,
 				cxxopts::value<bool>(args->read_xadc))
 			("read-register", "Read Status Register(Xilinx FPGA only)",
 				cxxopts::value<std::string>(args->read_register))
-			("user-flash", "User flash file (Gowin LittleBee FPGA only)",
+			("user-flash", "User flash file (Gowin LittleBee FPGA and TinyProg Cable only)",
 				cxxopts::value<std::string>(args->user_flash))
+			("tinyprog", "TinyProg Cable mode",
+				cxxopts::value<bool>(args->tinyprog))
+			("bootloader-update", "TinyProg Cable bootloader Update",
+				cxxopts::value<bool>(args->bootloader_update))
 			("V,version", "Print program version")
 			("Version", "Print program version (Deprecated)");
 
@@ -1276,6 +1348,7 @@ int parse_opt(int argc, char **argv, struct arguments *args,
 			args->secondary_bit_file.empty() &&
 			args->file_type.empty() &&
 			args->mcufw.empty() &&
+			!args->bootloader_update &&
 			!args->is_list_command &&
 			!args->detect &&
 			!args->protect_flash &&
