@@ -137,6 +137,12 @@ class SPIFlash {
 		bool enter_4Byte_addr_mode();
 		bool exit_4Byte_addr_mode();
 
+		/*!
+		 * \brief return current JEDEC ID value
+		 * \return JEDEC ID read by read_id()
+		 */
+		uint32_t get_jedec_id() const noexcept { return _jedec_id; }
+
 	protected:
 		/*!
 		 * \brief retrieve TB (Top/Bottom) bit from one register
