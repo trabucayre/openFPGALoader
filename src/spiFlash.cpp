@@ -1312,3 +1312,49 @@ bool SPIFlash::exit_4Byte_addr_mode()
 	_spi->spi_put(EX4BYTEADDR, NULL, NULL, 0);
 	return true;
 }
+
+bool SPIFlash::read_security_register(uint8_t id, uint8_t *buffer, uint32_t len)
+{
+	/* A flash entry is required to access id<->addr and
+	 * opcode to read these registers
+	 */
+	if (!_flash_model) {
+		printError("Read Security Register: Unknown flash model");
+		printError("    Please add an entry in spiFlashdb.hpp");
+		return false;
+	}
+
+	if (buffer == NULL || len == 0 || len > 256)
+		return false;
+
+	if (_flash_model->sec_reg_addr.empty()) {
+		printError("Read Security Register: sec_reg_addr is empty in flash model");
+		printError("    Please update flash entry in spiFlashdb.hpp");
+		return false;
+	}
+	const std::map<uint8_t, uint32_t>::const_iterator it = _flash_model->sec_reg_addr.find(id);
+	if (it == _flash_model->sec_reg_addr.end()) {
+		printError("Read Security Register: flash has no security register with id " + std::to_string(id));
+		return false;
+	}
+	const uint32_t addr = it->second;
+	const uint8_t read_cmd = _flash_model->sec_reg_read_cmd;
+	if (read_cmd == 0) {
+		printError("Read Security Register: sec_reg_read_cmd is not defined");
+		printError("    Please update flash entry in spiFlashdb.hpp");
+		return false;
+	}
+
+	/* 3-byte addr + 1 dummy byte */
+	uint8_t tx[4] = {
+		static_cast<uint8_t>((addr >> 16) & 0xff),
+		static_cast<uint8_t>((addr >>  8) & 0xff),
+		static_cast<uint8_t>((addr >>  0) & 0xff),
+		static_cast<uint8_t>(0)
+	};
+
+	if (_spi->spi_put(read_cmd, tx, 4, buffer, len) != 0)
+		return false;
+
+	return true;
+}
