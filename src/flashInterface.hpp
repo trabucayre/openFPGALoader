@@ -89,6 +89,18 @@ class FlashInterface {
 						uint32_t len) = 0;
 
 	/*!
+	 * \brief send a command with distinct write/read lengths.
+	 * \param[in] cmd: command/opcode to send
+	 * \param[in] tx: buffer to send
+	 * \param[in] tx_len: number of byte to send (cmd not comprise)
+	 * \param[out] rx: buffer for read access
+	 * \param[in] rx_len: number of byte to read
+	 * \return 0 when success
+	 */
+	virtual int spi_put(uint8_t cmd, const uint8_t *tx, const uint32_t tx_len,
+		uint8_t *rx, const uint32_t rx_len);
+
+	/*!
 	 * \brief send a command, followed by len byte.
 	 * \param[in] tx: buffer to send
 	 * \param[in] rx: buffer for read access

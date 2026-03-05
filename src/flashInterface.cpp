@@ -3,6 +3,7 @@
  * Copyright (C) 2021 Gwenhael Goavec-Merou <gwenhael.goavec-merou@trabucayre.com>
  */
 
+#include <cstring>
 #include <iostream>
 #include <vector>
 
@@ -288,4 +289,25 @@ int FlashInterface::spi_put(const uint8_t *tx, uint8_t *rx, uint32_t len)
 	if (rx)  // the first value is ignored
 		rx[0] = 0;
 	return spi_put(tx[0], tx + 1, rx ? rx + 1 : NULL, len - 1);
+}
+
+int FlashInterface::spi_put(uint8_t cmd, const uint8_t *tx,
+	const uint32_t tx_len, uint8_t *rx, const uint32_t rx_len)
+{
+	const uint32_t tx2_len = (tx) ? tx_len : 0;
+	const uint32_t rx2_len = (rx) ? rx_len : 0;
+	const uint32_t len = tx2_len + rx2_len;
+
+	std::vector<uint8_t> tx2(len, 0);
+	std::vector<uint8_t> rx2(len);
+
+	if (tx)
+		memcpy(tx2.data(), tx, tx2_len);
+
+	const int ret = spi_put(cmd, (tx) ? tx2.data() : NULL,
+		(rx) ? rx2.data() : NULL, len);
+
+	if (ret == 0 && rx)
+		memcpy(rx, rx2.data() + tx2_len, rx2_len);
+	return ret;
 }
