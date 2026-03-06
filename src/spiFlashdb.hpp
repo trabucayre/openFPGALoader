@@ -207,6 +207,27 @@ static std::map <uint32_t, flash_t> flash_list = {
 		.sec_reg_read_cmd = 0,
 		.sec_reg_write_cmd = 0,
 	}},
+	{0x1f8501, {
+		/* https://taoic.oss-cn-hangzhou.aliyuncs.com/sku/pdf/42546ead6573502e9d863113279c89d31a64d439.pdf */
+		.manufacturer = "Adesto",
+		.model = "AT25SF081",
+		.nr_sector = 16,
+		.sector_erase = true,
+		.subsector_erase = true,
+		.has_extended = false,
+		.tb_otp = false,
+		.tb_offset = 5, // unused
+		.tb_register = STATR,
+		.bp_len = 3,
+		.bp_offset = {(1 << 2), (1 << 3), (1 << 4), 0},
+		.quad_register = NONER,
+		.quad_mask = 0,
+		.global_lock = false,
+		.sec_reg_addr = {{1, 0x100}, {2, 0x200}, {3, 0x300}},
+		.sec_reg_erase_cmd = 0x44,
+		.sec_reg_read_cmd = 0x48,
+		.sec_reg_write_cmd = 0x42,
+	}},
 	{0x202014, {
 		/* https://pdf1.alldatasheet.com/datasheet-pdf/download/22807/STMICROELECTRONICS/M25P80.html */
 		.manufacturer = "ST",
