@@ -315,20 +315,9 @@ int SPIFlash::write_page(int addr, const uint8_t *data, int len)
 
 int SPIFlash::read(int base_addr, uint8_t *data, int len)
 {
-	uint32_t addr_len;
-	uint8_t read_cmd;
+	uint8_t tx[4];
 	uint32_t i = 0;
-
-	if (base_addr <= 0xffffff) {
-		addr_len = 3;
-		read_cmd = FLASH_READ;
-	} else {
-		addr_len = 4;
-		read_cmd = FLASH_4READ;
-	}
-
-	uint8_t tx[len+addr_len];
-	uint8_t rx[len+addr_len];
+	const uint8_t read_cmd = (base_addr <= 0xffffff) ? FLASH_READ : FLASH_4READ;
 
 	if (read_cmd == FLASH_4READ)
 		tx[i++] = (uint8_t)(0xff & (base_addr >> 24));
@@ -336,10 +325,8 @@ int SPIFlash::read(int base_addr, uint8_t *data, int len)
 	tx[i++] = (uint8_t)(0xff & (base_addr >>  8));
 	tx[i++] = (uint8_t)(0xff & (base_addr      ));
 
-	int ret = _spi->spi_put(read_cmd, tx, rx, len+addr_len);
-	if (ret == 0)
-		memcpy(data, rx+addr_len, len);
-	else
+	int ret = _spi->spi_put(read_cmd, tx, i, (data) ? data : NULL, len);
+	if (ret != 0)
 		printf("error\n");
 	return ret;
 }
