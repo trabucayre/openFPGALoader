@@ -5,11 +5,29 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#else
 #include <unistd.h>
+#endif
 #include <chrono>
 #include <string>
 #include "progressBar.hpp"
 #include "display.hpp"
+
+#ifdef _WIN32
+/* On Windows, isatty() often returns 0 for a real console.
+ * GetConsoleMode() is the reliable way to detect interactive output. */
+static bool stdout_is_tty()
+{
+	HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
+	DWORD mode = 0;
+	return h != INVALID_HANDLE_VALUE && GetConsoleMode(h, &mode) != 0;
+}
+#else
+static bool stdout_is_tty() { return isatty(STDOUT_FILENO) == 1; }
+#endif
 
 bool ProgressBar::_force_terminal_mode = false;
 
@@ -17,7 +35,7 @@ ProgressBar::ProgressBar(const std::string &mess, int maxValue,
 		int progressLen, bool quiet): _mess(mess), _maxValue(maxValue),
 		_progressLen(progressLen), last_time(std::chrono::system_clock::now()),
 		_quiet(quiet), _first(true),
-		_is_tty(_force_terminal_mode || isatty(STDOUT_FILENO) == 1)
+		_is_tty(_force_terminal_mode || stdout_is_tty())
 {
 }
 
