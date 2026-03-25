@@ -297,6 +297,7 @@ set(OPENFPGALOADER_SOURCE
 	src/configBitstreamParser.cpp
 	src/device.cpp
 	src/display.cpp
+	src/jsonParser.cpp
 	src/main.cpp
 	src/progressBar.cpp
 )
@@ -309,6 +310,7 @@ set(OPENFPGALOADER_HEADERS
 	src/cxxopts.hpp
 	src/device.hpp
 	src/display.hpp
+	src/jsonParser.hpp
 	src/part.hpp
 	src/progressBar.hpp
 )
