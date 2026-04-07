@@ -685,6 +685,10 @@ target_link_libraries(openFPGALoader
 if (${CMAKE_SYSTEM_NAME} MATCHES "Windows")
 	# winsock provides ntohs
 	target_link_libraries(openFPGALoader ws2_32)
+	# windows_stuff.cpp uses SetupAPI for COM port enumeration
+	target_sources(openFPGALoader PRIVATE src/OS/windows_stuff.cpp)
+	list(APPEND OPENFPGALOADER_HEADERS src/OS/windows_stuff.hpp)
+	target_link_libraries(openFPGALoader setupapi)
 
 	target_sources(openFPGALoader PRIVATE src/pathHelper.cpp)
 	list(APPEND OPENFPGALOADER_HEADERS src/pathHelper.hpp)
