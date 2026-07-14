@@ -646,6 +646,16 @@ endif()
 if (USE_LIBUSB_LL)
 list(APPEND OPENFPGALOADER_SOURCE  src/libusb_ll.cpp)
 list(APPEND OPENFPGALOADER_HEADERS src/libusb_ll.hpp)
+# OS specific helpers (USB device <-> tty), used by libusb_ll
+if (${CMAKE_SYSTEM_NAME} MATCHES "Linux")
+	list(APPEND OPENFPGALOADER_SOURCE  src/OS/linux_stuff.cpp)
+	list(APPEND OPENFPGALOADER_HEADERS src/OS/linux_stuff.hpp)
+elseif (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
+	find_library(IOKIT_LIBRARY "IOKit")
+	find_library(COREFOUNDATION_LIBRARY "CoreFoundation")
+	list(APPEND OPENFPGALOADER_SOURCE  src/OS/macos_stuff.cpp)
+	list(APPEND OPENFPGALOADER_HEADERS src/OS/macos_stuff.hpp)
+endif()
 endif()
 
 if (USE_FX2_LL)
@@ -679,6 +689,17 @@ endif()
 # libusb_attach_kernel_driver is only available on Linux.
 if (${CMAKE_SYSTEM_NAME} MATCHES "Linux")
 	add_definitions(-DATTACH_KERNEL)
+endif()
+
+target_include_directories(openFPGALoader PRIVATE
+	${CMAKE_SOURCE_DIR}/src
+)
+
+if (USE_LIBUSB_LL AND ${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
+	target_link_libraries(openFPGALoader
+		${IOKIT_LIBRARY}
+		${COREFOUNDATION_LIBRARY}
+	)
 endif()
 
 if (ENABLE_UDEV)

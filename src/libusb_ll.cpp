@@ -5,6 +5,7 @@
 
 #include <libusb.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <iomanip>
@@ -17,6 +18,22 @@
 #include "cable.hpp"
 #include "display.hpp"
 #include "libusb_ll.hpp"
+/* USB device <-> tty (/dev/xxx) */
+#if defined(__linux__)
+#include "OS/linux_stuff.hpp"
+#elif defined(__APPLE__)
+#include "OS/macos_stuff.hpp"
+#else
+/* not (yet) supported: no tty */
+static bool get_infos_from_tty(const std::string &, cable_details_t &)
+{
+	return false;
+}
+static std::vector<cable_details_t> list_usb_ttys()
+{
+	return {};
+}
+#endif
 
 libusb_ll::libusb_ll(int vid, int pid, int8_t _verbose):
 	_usb_ctx(nullptr), _dev_handle(nullptr), _verbose(_verbose >= 2),
@@ -60,6 +77,27 @@ static std::string get_usb_string(libusb_device_handle *handle, uint8_t index)
 
 	return std::string(reinterpret_cast<const char *>(buf),
 		static_cast<size_t>(ret));
+}
+
+/* return the tty (/dev/xxx) provided by a USB device, or "".
+ * A USB device may provide more than one tty (FT2232, FT4232, ...): the
+ * first one (by name) is returned.
+ */
+static std::string get_tty_path(libusb_device *usb_dev,
+	const struct libusb_device_descriptor &desc)
+{
+	const uint8_t bus = libusb_get_bus_number(usb_dev);
+	const uint8_t device = libusb_get_device_address(usb_dev);
+	std::string path;
+
+	for (const cable_details_t &tty : list_usb_ttys()) {
+		if (tty.vid != desc.idVendor || tty.pid != desc.idProduct ||
+				tty.bus != bus || tty.device != device)
+			continue;
+		if (path.empty() || tty.path < path)
+			path = tty.path;
+	}
+	return path;
 }
 
 int libusb_ll::get_devices_list(const cable_t *cable, const std::string &serial,
@@ -190,6 +228,7 @@ int libusb_ll::get_devices_list(const int vid, const int pid,
 			cable.product = get_usb_string(handle, desc.iProduct);
 			cable.serial = get_usb_string(handle, desc.iSerialNumber);
 			cable.manufacturer = get_usb_string(handle, desc.iManufacturer);
+			cable.path = get_tty_path(usb_dev, desc);
 			_cable_list.push_back(std::move(cable));
 		}
 
@@ -200,7 +239,47 @@ int libusb_ll::get_devices_list(const int vid, const int pid,
 	return static_cast<int>(_usb_dev_list.size());
 }
 
-bool libusb_ll::connect(const int vid, const int pid, const int if_num)
+std::vector<std::string> libusb_ll::get_device_path()
+{
+	std::vector<std::string> dev_path;
+	for (size_t i = 0; i < _usb_dev_list.size(); i++) {
+		/* already known when get_devices_list() was called with get_infos */
+		if (i < _cable_list.size() && !_cable_list[i].path.empty()) {
+			dev_path.push_back(_cable_list[i].path);
+			continue;
+		}
+		struct libusb_device_descriptor desc;
+		if (libusb_get_device_descriptor(_usb_dev_list[i], &desc) == 0) {
+			dev_path.push_back(get_tty_path(_usb_dev_list[i], desc));
+			continue;
+		}
+		dev_path.push_back("");
+	}
+	return dev_path;
+}
+
+bool libusb_ll::get_device_info_from_path(const std::string &path,
+	cable_details_t &dev)
+{
+	if (!get_infos_from_tty(path, dev))
+		return false;
+	dev.probe = get_probe_type(dev.vid, dev.pid);
+	dev.usb_dev = nullptr;
+
+	/* search the corresponding libusb device */
+	for (int i = 0; _dev_list[i] != nullptr; i++) {
+		libusb_device *usb_dev = _dev_list[i];
+		if (libusb_get_bus_number(usb_dev) == dev.bus &&
+				libusb_get_device_address(usb_dev) == dev.device) {
+			dev.usb_dev = usb_dev;
+			break;
+		}
+	}
+	return true;
+}
+
+bool libusb_ll::connect(const int vid, const int pid, const int if_num,
+	libusb_device *usb_dev)
 {
 	int ret;
 	if (_dev_handle) {
@@ -208,13 +287,19 @@ bool libusb_ll::connect(const int vid, const int pid, const int if_num)
 		return false;
 	}
 
-	_dev_handle = libusb_open_device_with_vid_pid(_usb_ctx, vid, pid);
+	if (usb_dev) {
+		if (libusb_open(usb_dev, &_dev_handle) != 0)
+			_dev_handle = nullptr;
+	} else {
+		_dev_handle = libusb_open_device_with_vid_pid(_usb_ctx, vid, pid);
+	}
 	if (!_dev_handle) {
 		printError("fails to open device");
 		return false;
 	}
 	_if_num = if_num;
 
+#ifndef __APPLE__
 	/* Linux: if a kernel driver is attached, detach it before claiming. */
 	ret = libusb_kernel_driver_active(_dev_handle, if_num);
 	if (ret == 1) {
@@ -232,6 +317,7 @@ bool libusb_ll::connect(const int vid, const int pid, const int if_num)
 		disconnect();
 		return false;
 	}
+#endif
 
 	ret = libusb_claim_interface(_dev_handle, if_num);
 	if (ret) {
@@ -402,6 +488,7 @@ bool libusb_ll::scan()
 	size_t manufacturer_len = 12;
 	size_t probe_len = 10;
 	size_t serial_len = 6;
+	size_t path_len = 0;
 
 	/* get devices list with all associated informations */
 	get_devices_list(nullptr, "", true);
@@ -410,6 +497,7 @@ bool libusb_ll::scan()
 		const uint32_t ml = static_cast<uint32_t>(cable.manufacturer.size());
 		const uint32_t pl = static_cast<uint32_t>(cable.probe.size());
 		const uint32_t sl = static_cast<uint32_t>(cable.serial.size());
+		const uint32_t pathl = static_cast<uint32_t>(cable.path.size());
 
 		if (ml > manufacturer_len)
 			manufacturer_len = ml;
@@ -417,11 +505,16 @@ bool libusb_ll::scan()
 			probe_len = pl;
 		if (sl > serial_len)
 			serial_len = sl;
+		if (pathl > path_len)
+			path_len = pathl;
 	}
 
 	manufacturer_len++;
 	serial_len++;
 	probe_len++;
+	/* path column only displayed when at least one tty is found */
+	if (path_len > 0)
+		path_len = (std::max)(path_len, static_cast<size_t>(4)) + 1;
 
 	std::stringstream buffer;
 	buffer << std::left
@@ -431,6 +524,7 @@ bool libusb_ll::scan()
 		<< std::setw(probe_len) << "probe_type"
 		<< std::setw(manufacturer_len) << "manufacturer"
 		<< std::setw(serial_len) << "serial"
+		<< std::setw(path_len) << (path_len ? "path" : "")
 		<< "product";
 	printSuccess(buffer.str());
 
@@ -444,6 +538,7 @@ bool libusb_ll::scan()
 			<< std::setw(probe_len) << cable.probe
 			<< std::setw(manufacturer_len) << cable.manufacturer
 			<< std::setw(serial_len) << cable.serial
+			<< std::setw(path_len) << cable.path
 			<< cable.product;
 
 		printInfo(buffer.str());

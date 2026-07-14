@@ -18,10 +18,10 @@
  * \brief USB devices informations as reported by SetupAPI
  */
 struct cable_details_t {
-	uint8_t bus;
-	uint8_t device;
-	uint16_t vid;
-	uint16_t pid;
+	uint8_t bus = 0;
+	uint8_t device = 0;
+	uint16_t vid = 0;
+	uint16_t pid = 0;
 	std::string probe;
 	std::string manufacturer;
 	std::string serial;
@@ -50,7 +50,12 @@ class libusb_ll {
 			const uint8_t bus_addr, const uint8_t device_addr,
 			const std::string &serial = "", bool get_infos = true);
 
-		bool connect(const int vid, const int pid, const int if_num);
+		std::vector<std::string> get_device_path();
+		bool get_device_info_from_path(const std::string &path,
+			cable_details_t &dev);
+
+		bool connect(const int vid, const int pid, const int if_num,
+			libusb_device *usb_dev = nullptr);
 		bool disconnect();
 		bool control_xfer(const uint8_t bmRequestType, const uint8_t bRequest,
 			const uint16_t wValue, const uint16_t wIndex,
