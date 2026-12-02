@@ -367,6 +367,13 @@ Xilinx:
     Memory: OK
     Flash: OK
 
+  - Description: Virtex UltraScale+
+    Model:
+      - xcvu13p
+    URL: https://www.xilinx.com/products/silicon-devices/fpga/virtex-ultrascale-plus.html#productTable
+    Memory: OK
+    Flash: TBD
+
   - Description: Spartan UltraScale+
     Model:
       - xcsu35p
