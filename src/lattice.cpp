@@ -885,13 +885,29 @@ bool Lattice::post_flash_access()
 	}
 	return true;
 }
+
 void Lattice::reset()
 {
-	if (_fpga_family == ECP5_FAMILY || _fpga_family == ECP3_FAMILY
-			|| _fpga_family == NEXUS_FAMILY)
-		post_flash_access();
-	else
-		printError("Lattice Reset only tested on ECP5 Family.");
+	switch (_fpga_family) {
+		case ECP5_FAMILY:
+		case ECP3_FAMILY:
+		case NEXUS_FAMILY:
+			post_flash_access();
+			break;
+		case MACHXO2_FAMILY:
+			printInfo("Refresh: ", false);
+			if (loadConfiguration()) {
+				printSuccess("DONE");
+			} else {
+				printError("FAIL");
+				displayReadReg(readStatusReg());
+			}
+			break;
+		default:
+			printError("Lattice Reset only tested on ECP5, ECP3, Nexus "
+				"and MachXO2 Families.");
+			break;
+	}
 }
 
 bool Lattice::clearSRAM()
