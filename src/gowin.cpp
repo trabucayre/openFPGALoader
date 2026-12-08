@@ -169,7 +169,9 @@ Gowin::Gowin(Jtag *jtag, const std::string filename, const std::string &file_typ
 	}
 
 	if (is_gw5a && _mode == Device::FLASH_MODE) {
-		_jtag->setClkFreq(2500000);
+		uint32_t orig_freq = _jtag->getClkFreq();
+		if (orig_freq > 2500000)
+			_jtag->setClkFreq(2500000);
 		_jtag->set_state(Jtag::TEST_LOGIC_RESET);
 		if (_verbose)
 			displayReadReg("Before disable SPI mode", readStatusReg());
@@ -177,6 +179,8 @@ Gowin::Gowin(Jtag *jtag, const std::string filename, const std::string &file_typ
 		send_command(0);  // BYPASS ?
 		_jtag->set_state(Jtag::TEST_LOGIC_RESET);
 		gw5a_disable_spi();
+		if (orig_freq > 2500000)
+			_jtag->setClkFreq(orig_freq);
 	}
 }
 
@@ -279,7 +283,8 @@ void Gowin::programFlash()
 		length = _fs->getLength();
 	}
 
-	_jtag->setClkFreq(2500000);  // default for GOWIN, should use LoadingRate from file header
+	if (_jtag->getClkFreq() > 2500000)
+		_jtag->setClkFreq(2500000);  // default for GOWIN, should use LoadingRate from file header
 
 	send_command(CONFIG_DISABLE);
 	send_command(0);
@@ -1234,7 +1239,8 @@ bool Gowin::prepare_flash_access()
 		send_command(0x3D);
 	}
 
-	_jtag->setClkFreq(10000000);
+	if (_jtag->getClkFreq() > 10000000)
+		_jtag->setClkFreq(10000000);
 
 	return true;
 }
