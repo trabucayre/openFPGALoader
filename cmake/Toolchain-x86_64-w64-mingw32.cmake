@@ -12,6 +12,7 @@ if(NOT CMAKE_C_COMPILER)
     message(FATAL_ERROR "x86_64-w64-mingw32-gcc not found. Please install mingw-w64 toolchain.")
 endif()
 
+option(WINDOWS_CROSSCOMPILE "Enable cross-compile on windows" ON)
 option(CROSS_COMPILE_DEPS "Download and build Windows dependencies for cross-compilation" ON)
 
 set(CROSS_DEPS_DIR "${CMAKE_BINARY_DIR}/cross-deps" CACHE PATH "Directory for cross-compiled dependencies")
