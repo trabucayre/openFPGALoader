@@ -872,6 +872,20 @@
   Memory: OK
   Flash: OK
 
+- ID: sqrl_fk33
+  Description: SQRL Forest Kitten 33 (FK33)
+  URL: https://www.sqrlfpga.com
+  FPGA: Virtex UltraScale+ HBM xcvu33p-fsvh2104
+  Memory: OK
+  Flash: OK
+
+- ID: sqrl_fk35
+  Description: SQRL Forest Kitten 35 (FK35)
+  URL: https://www.sqrlfpga.com
+  FPGA: Virtex UltraScale+ HBM xcvu35p-fsvh2104
+  Memory: OK
+  Flash: TBD
+
 - ID: stlv7325
   Description: Sitlinv STLV7325 Board
   URL: https://www.aliexpress.com/item/1005001275162791.html

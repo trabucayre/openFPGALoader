@@ -200,9 +200,16 @@ bool FlashInterface::write(const std::vector<FlashDataSection>&sections,
 		flash.read_status_reg();
 		if (!flash.erase_and_prog(sections, full_erase))
 			ret = false;
-		if (_spif_verify && ret)
-			printInfo("Verify not supported in this mode");
-			//ret = flash.verify(offset, data, len, _spif_rd_burst);
+		if (_spif_verify && ret) {
+			/* each section (MCS record block) against the flash */
+			for (const auto &section : sections) {
+				if (!flash.verify(section.getStartAddr(), section.getRecord().data(),
+						section.getLength(), _spif_rd_burst)) {
+					ret = false;
+					break;
+				}
+			}
+		}
 	} catch (std::exception &e) {
 		printError(e.what());
 		ret = false;

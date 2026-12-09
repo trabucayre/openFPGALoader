@@ -35,6 +35,11 @@ packages = {
         "xc7s75"  : ["fgga484", "fgga676"],
         "xc7s100" : ["fgga484", "fgga676"],
     },
+    # Devices sharing one constraint file per package (constr_xcvu_fsvh2104.xdc).
+    "Xilinx UltraScale": {
+        "xcvu33p" : ["fsvh2104"],
+        "xcvu35p" : ["fsvh2104"],
+    },
 }
 
 if len(os.sys.argv) != 3:
@@ -115,6 +120,9 @@ elif subpart == "xc6v":
 elif subpart in ["xcvu", "xcku", "xcau"]:
     family = "Xilinx UltraScale"
     tool = "vivado"
+    device, _, pkg = part.partition("-")
+    if pkg in packages[family].get(device, []):
+        pkg_name = f"{subpart}_{pkg}"
 else:
     print("Error: unknown device")
     os.sys.exit()
@@ -231,7 +239,7 @@ if tool in ["ise", "vivado"]:
                 tool_options = {"part": part + "-1-e"}
             elif part == "xcvu37p-fsvh2892":
                 tool_options = {"part": part + "-2L-e"}
-            elif part in ["xcku040-ffva1156", "xcku060-ffva1156"]:
+            elif part in ["xcku040-ffva1156", "xcku060-ffva1156", "xcvu33p-fsvh2104", "xcvu35p-fsvh2104"]:
                 tool_options = {"part": part + "-2-e"}
                 parameters["secondaryflash"] = {
                     "datatype"    : "int",
