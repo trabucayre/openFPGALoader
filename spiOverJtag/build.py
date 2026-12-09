@@ -35,6 +35,11 @@ packages = {
         "xc7s75"  : ["fgga484", "fgga676"],
         "xc7s100" : ["fgga484", "fgga676"],
     },
+    # Devices sharing one constraint file per package (constr_xcvu_fsvh2104.xdc).
+    "Xilinx UltraScale": {
+        "xcvu33p" : ["fsvh2104"],
+        "xcvu35p" : ["fsvh2104"],
+    },
 }
 
 if len(os.sys.argv) != 3:
@@ -115,6 +120,9 @@ elif subpart == "xc6v":
 elif subpart in ["xcvu", "xcku", "xcau"]:
     family = "Xilinx UltraScale"
     tool = "vivado"
+    device, _, pkg = part.partition("-")
+    if pkg in packages[family].get(device, []):
+        pkg_name = f"{subpart}_{pkg}"
 else:
     print("Error: unknown device")
     os.sys.exit()
@@ -165,8 +173,6 @@ if tool in ["ise", "vivado"]:
         "xcvu9p-fsgd2104"  : "xcvu9p_fsgd2104",
         "xcvu37p-fsvh2892" : "xcvu37p_fsvh2892",
         "xcvu7p-flvb2104"  : "xcvu7p_flvb2104",
-        "xcvu33p-fsvh2104" : "xcvu33p_fsvh2104",
-        "xcvu35p-fsvh2104" : "xcvu35p_fsvh2104",
         "xcku3p-ffva676"   : "xcku3p_ffva676",
         "xcku3p-ffvb676"   : "xcku3p_ffvb676",
         "xcku5p-ffvb676"   : "xcku5p_ffvb676",
@@ -233,15 +239,7 @@ if tool in ["ise", "vivado"]:
                 tool_options = {"part": part + "-1-e"}
             elif part == "xcvu37p-fsvh2892":
                 tool_options = {"part": part + "-2L-e"}
-            elif part in ["xcvu33p-fsvh2104", "xcvu35p-fsvh2104"]:
-                tool_options = {"part": part + "-2-e"}
-                parameters["secondaryflash"] = {
-                    "datatype"    : "int",
-                    "paramtype"   : "vlogdefine",
-                    "description" : "secondary flash",
-                    "default"     : 1,
-                }
-            elif part in ["xcku040-ffva1156", "xcku060-ffva1156"]:
+            elif part in ["xcku040-ffva1156", "xcku060-ffva1156", "xcvu33p-fsvh2104", "xcvu35p-fsvh2104"]:
                 tool_options = {"part": part + "-2-e"}
                 parameters["secondaryflash"] = {
                     "datatype"    : "int",
