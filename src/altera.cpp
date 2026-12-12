@@ -493,7 +493,8 @@ void Altera::max10_program(unsigned int offset)
 	}
 
 	POFParser _bit(_filename, _verbose);
-	_bit.parse();
+	if (_bit.parse() != EXIT_SUCCESS)
+		throw std::runtime_error("Error: failed to parse " + _filename);
 	_bit.displayHeader();
 
 	/*
