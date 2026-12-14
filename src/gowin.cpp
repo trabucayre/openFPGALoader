@@ -80,7 +80,7 @@ Gowin::Gowin(Jtag *jtag, const std::string filename, const std::string &file_typ
 	: Device(jtag, filename, file_type, verify, verbose),
 		FlashInterface(filename, verbose, 0, verify, false, false),
 		_idcode(0), is_gw1n1(false), is_gw1n4(false), is_gw1n9(false),
-		is_gw2a(false), is_gw5a(false),
+		is_gw2a(false), is_gw5a(false), skip_checksum(false),
 		_external_flash(external_flash),
 		_spi_sck(BSCAN_SPI_SCK), _spi_cs(BSCAN_SPI_CS),
 		_spi_di(BSCAN_SPI_DI), _spi_do(BSCAN_SPI_DO),
