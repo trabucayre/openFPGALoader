@@ -41,6 +41,8 @@ class FlashDataSection {
 class SPIFlash {
 	public:
 		SPIFlash(FlashInterface *spi, bool unprotect, int8_t verbose);
+		virtual ~SPIFlash() {}
+
 		/* power */
 		virtual void power_up();
 		virtual void power_down();
