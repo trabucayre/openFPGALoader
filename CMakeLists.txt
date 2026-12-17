@@ -843,6 +843,10 @@ if (LINK_CMAKE_THREADS)
 	target_link_libraries(openFPGALoader Threads::Threads)
 endif()
 
+get_target_property(OPENFPGALOADER_LIBS openFPGALoader LINK_LIBRARIES)
+list(REMOVE_DUPLICATES OPENFPGALOADER_LIBS)
+set_property(TARGET openFPGALoader PROPERTY LINK_LIBRARIES ${OPENFPGALOADER_LIBS})
+
 if (USE_LIBFTDI)
 	# libftdi < 1.4 as no usb_addr
 	# libftdi >= 1.5 as purge_buffer obsolete
