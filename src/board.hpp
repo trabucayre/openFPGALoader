@@ -230,6 +230,7 @@ static std::map <std::string, target_board_t> board_list = {
 	JTAG_BOARD("nexysVideo",      "xc7a200tsbg484",       "digilent_b",   SPI_FLASH, 0, 0, CABLE_DEFAULT),
 	JTAG_BOARD("olimex_gatemateevb", "GM1A1",             "dirtyJtag",    SPI_FLASH, 0, 0, CABLE_DEFAULT),
 	JTAG_BOARD("opensourceSDRLabKintex7", "xc7k325tffg676", "ft232",      SPI_FLASH, 0, 0, CABLE_DEFAULT),
+	JTAG_BOARD("opensourceSDRLabKU5P", "xcku5p-ffvb676",    "ft2232",     SPI_FLASH, 0, 0, CABLE_DEFAULT),
 	DFU_BOARD("orangeCrab",       "", "dfu", 0x1209, 0x5af0, 0),
 	DFU_BOARD("orbtrace_dfu",     "", "dfu", 0x1209, 0x3442, 1),
 	JTAG_BOARD("papilio_one",     "xc3s500evq100",        "papilio",      SPI_FLASH, 0, 0, CABLE_DEFAULT),

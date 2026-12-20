@@ -723,6 +723,13 @@
   Memory: OK
   Flash: OK
 
+- ID: opensourceSDRLabKU5P
+  Description: Open Source SDR Lab KU5P FPGA Development Board (XCKU5P-FMC)
+  URL: https://opensourcesdrlab.com/products/opensourcesdrlab-ku5p-fpga-development-board-xcku5p-fmc-hpc-qsfp28-100g-optical-port-pcie30
+  FPGA: Kintex UltraScale+ xcku5p-ffvb676
+  Memory: OK
+  Flash: OK
+
 - ID: orbtrace_dfu
   Description: ORBTrace mini (dfu mode)
   URL: https://store.zyp.no/product/orbtrace-mini
