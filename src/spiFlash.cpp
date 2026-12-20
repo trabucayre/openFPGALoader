@@ -40,6 +40,7 @@
 #define FLASH_4SE      0x21
 /* read configuration register */
 #define FLASH_RDCR     0x35
+/* Macronix: 0x35 is EQIO (enable QPI), RDCR is 0x15 */
 #define MX25L_RDCR     0x15
 /* write function register (at least ISSI) */
 #define FLASH_WRFR     0x42
@@ -1170,7 +1171,7 @@ int8_t SPIFlash::get_tb()
 		_spi->spi_put(FLASH_RDFR, NULL, &status, 1);
 		break;
 	case CONFR:  // function register
-		if ((_jedec_id >> 8) == 0xC220)
+		if ((_jedec_id >> 24) == 0xC2)
 			_spi->spi_put(MX25L_RDCR, NULL, &status, 1);
 		else
 			_spi->spi_put(FLASH_RDCR, NULL, &status, 1);
