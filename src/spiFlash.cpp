@@ -42,6 +42,8 @@
 #define FLASH_RDCR     0x35
 /* Macronix: 0x35 is EQIO (enable QPI), RDCR is 0x15 */
 #define MX25L_RDCR     0x15
+/* Macronix read security register (bit 7: WPSEL, OTP) */
+#define MX25L_RDSCUR   0x2B
 /* write function register (at least ISSI) */
 #define FLASH_WRFR     0x42
 /* read function register (at least ISSI) */
@@ -763,9 +765,9 @@ void SPIFlash::display_status_reg(uint8_t reg)
 		printf("WIP  : %d\n", reg&0x01);
 		printf("WEL  : %d\n", (reg>>1)&0x01);
 		printf("BP   : %x\n", bp);
-		if (dev_id != 0x9d60 && dev_id != 0xc220) {
+		if (dev_id != 0x9d60 && dev_id != 0xc220 && dev_id != 0xc225) {
 			printf("TB   : %d\n", tb);
-		} else {  // ISSI IS25LP
+		} else {  // ISSI IS25LP, Macronix MX25L/MX25U
 			printf("QE   : %d\n", ((reg >> 6) & 0x01));
 		}
 		printf("SRWD : %d\n", ((reg >> 7) & 0x01));
@@ -829,12 +831,24 @@ void SPIFlash::display_status_reg(uint8_t reg)
 			/* 1:0: reserved */
 			break;
 		case 0xC220:
+		case 0xC225:
 			_spi->spi_put(MX25L_RDCR, NULL, &reg, 1);
 			printf("\nConfiguration Register\n");
 			printf("RDCR : %02x\n", reg);
 			printf("DC   : %d\n", ((reg >> 6) & 0x03));
 			printf("TB   : %d\n", ((reg >> 3) & 0x01));
 			printf("ODS  : %d\n", ((reg >> 0) & 0x07));
+			_spi->spi_put(MX25L_RDSCUR, NULL, &reg, 1);
+			printf("\nSecurity Register\n");
+			printf("RDSCUR : %02x\n", reg);
+			printf("WPSEL  : %d\n", ((reg >> 7) & 0x01));
+			printf("E_FAIL : %d\n", ((reg >> 6) & 0x01));
+			printf("P_FAIL : %d\n", ((reg >> 5) & 0x01));
+			printf("LDSO   : %d\n", ((reg >> 1) & 0x01));
+			if (reg & 0x80)
+				printWarn("WPSEL (OTP) is set: advanced sector protection "
+					"mode, all blocks are locked at power-up");
+			break;
 	}
 }
 
