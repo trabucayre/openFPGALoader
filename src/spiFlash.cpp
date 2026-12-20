@@ -987,6 +987,19 @@ int SPIFlash::enable_protection(uint32_t length)
 		return -1;
 	}
 
+	/* TB in a configuration register can only be written for S25FL064P.
+	 * For other devices: when TB is already set BPx are enough, otherwise
+	 * refuse before changing BPx, instead of setting them without TB and
+	 * failing afterwards
+	 */
+	const bool tb_read_only = _flash_model->tb_register == CONFR &&
+		(_jedec_id >> 8) != 0x010216;
+	if (tb_read_only && get_tb() != 1) {
+		printError("Error: TOP/BOTTOM bit is in the configuration register and not set");
+		printError("       writing it is not supported for this device: flash not modified");
+		return -1;
+	}
+
 	/* keep existing STATR by reading register
 	 * and applying mask
 	 */
@@ -1043,8 +1056,8 @@ int SPIFlash::enable_protection(uint32_t length)
 	/* update status register */
 	int ret = enable_protection(bp);
 
-	/* No TB available -> nothing to do */
-	if (_flash_model->tb_register == NONER)
+	/* No TB available, or TB already set -> nothing to do */
+	if (_flash_model->tb_register == NONER || tb_read_only)
 		return ret;
 
 	/* tb is in different register */
