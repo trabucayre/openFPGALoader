@@ -841,6 +841,27 @@ static std::map <uint32_t, flash_t> flash_list = {
 		.sec_reg_read_cmd = 0,
 		.sec_reg_write_cmd = 0,
 	}},
+	{0xc2253a, {
+		/* https://www.macronix.com/Lists/Datasheet/Attachments/9267/MX25U51245G,%201.8V,%20512Mb,%20v1.5.pdf */
+		.manufacturer = "Macronix",
+		.model = "MX25U51245G",
+		.nr_sector = 1024,
+		.sector_erase = true,
+		.subsector_erase = true,
+		.has_extended = false,
+		.tb_otp = true,
+		.tb_offset = (1 << 3),
+		.tb_register = CONFR,
+		.bp_len = 4,
+		.bp_offset = {(1 << 2), (1 << 3), (1 << 4), (1 << 5)},
+		.quad_register = STATR,
+		.quad_mask = (1 << 6),
+		.global_lock = false,
+		.sec_reg_addr = {},
+		.sec_reg_erase_cmd = 0,
+		.sec_reg_read_cmd = 0,
+		.sec_reg_write_cmd = 0,
+	}},
 	{0xc84015, {
 		/* https://www.gigadevice.com/product/flash/spi-nor-flash/gd25q16c */
 		.manufacturer = "GigaDevice",
