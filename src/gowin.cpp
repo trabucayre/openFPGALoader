@@ -583,7 +583,7 @@ bool Gowin::pollFlag(uint32_t mask, uint32_t value)
 	return true;
 }
 
-inline uint32_t bswap_32(uint32_t x)
+static inline uint32_t gowin_bswap_32(uint32_t x)
 {
 	return  ((x << 24) & 0xff000000) |
 		((x <<  8) & 0x00ff0000) |
@@ -739,7 +739,7 @@ bool Gowin::writeFLASH(uint32_t page, const uint8_t *data, int length, bool inve
 		sendClkUs(16);
 		for (int y = 0; y < 64; ++y) {
 			memcpy(&w, &xpage[y * 4], 4);
-			w = bswap_32(w);
+			w = gowin_bswap_32(w);
 			_jtag->shiftDR((uint8_t *)&w, nullptr, 32);
 			sendClkUs((is_gw1n1) ? 32 : 16);
 		}
