@@ -156,9 +156,9 @@ static std::map<std::string, std::map<std::string, std::vector<uint8_t>>>
 			}
 		},
 		{
-			/* Xilinx Virtex UltraScale+ */
+			/* Xilinx Virtex UltraScale+ 3-SLR SSI devices (18-bit IR) */
 			/* <vivado_dir>/data/parts/xilinx/virtexuplus/public/bsdl/xcvu9p_flga2104.bsd */
-                        /* SLR1 is the master SLR  */
+			/* CFG_IN/CFG_OUT/USERx target the master SLR (SLR1 on xcvu9p) */
 			"virtexusp",
 			{
 				{ "USER1",       {0b00100100, 0b00101001, 0b00} },
@@ -178,7 +178,7 @@ static std::map<std::string, std::map<std::string, std::vector<uint8_t>>>
 			}
 		},
 		{
-			/* Xilinx Virtex UltraScale+ */
+			/* Xilinx Virtex UltraScale+ 2-SLR SSI devices (12-bit IR) */
 			/* <vivado_dir>/data/parts/xilinx/virtexuplus/public/bsdl/xcvu7p_flvb2104.bsd */
 			"virtexusp_vu7p",
 			{
@@ -199,12 +199,14 @@ static std::map<std::string, std::map<std::string, std::vector<uint8_t>>>
 			}
 		},
 		{
-			/* Xilinx Virtex UltraScale+ VU19P (xcvu19p_fsva3824) */
-			/* 4-SLR SSI; SLR1 is master per BSDL */
+			/* Xilinx Virtex UltraScale+ 4-SLR SSI devices (24-bit IR) */
+			/* <vivado_dir>/data/parts/xilinx/virtexuplus/public/bsdl/xcvu13p_fhga2104.bsd */
+			/* CFG_IN/CFG_OUT/USERx target the master SLR (SLR1) */
 			"virtexusp_vu19p",
 			{
 				{ "USER1",       {0b00100100, 0b01001001, 0b00001010} },
 				{ "USER2",       {0b00100100, 0b01001001, 0b00001110} },
+				{ "USER4",       {0b00100100, 0b01001001, 0b10001110} },
 				{ "CFG_IN",      {0b00100100, 0b01001001, 0b00010110} },
 				{ "CFG_OUT",     {0b00100100, 0b01001001, 0b00010010} },
 				{ "USERCODE",    {0b00100100, 0b01001001, 0b00100010} },
@@ -427,12 +429,23 @@ Xilinx::Xilinx(Jtag *jtag, const std::string &filename,
 		_fpga_family = VIRTEXUS_FAMILY;
 	} else if (family == "virtexusp") {
 		_fpga_family = VIRTEXUSP_FAMILY;
-		if (model == "xcvu19p")
-			_ircode_map = ircode_mapping.at("virtexusp_vu19p");
-		else if (model == "xcvu7p")
+		/* SSI devices: the IR is 6 bits per SLR, so the instruction
+		 * table is selected by IR length (checked against Vivado BSDL).
+		 * Single-SLR devices (6-bit IR) use the 7-series opcodes.
+		 */
+		switch (_irlen) {
+		case 12: /* 2 SLRs: xcvu5p, xcvu7p, xcvu35p, xcvu45p */
 			_ircode_map = ircode_mapping.at("virtexusp_vu7p");
-		else
+			break;
+		case 18: /* 3 SLRs: xcvu9p, xcvu11p, xcvu37p, xcvu47p, xcvu57p */
 			_ircode_map = ircode_mapping.at("virtexusp");
+			break;
+		case 24: /* 4 SLRs: xcvu13p, xcvu15p, xcvu19p, xcvu27p, xcvu29p */
+			_ircode_map = ircode_mapping.at("virtexusp_vu19p");
+			break;
+		default: /* 1 SLR: xcvu2p, xcvu3p, xcvu23p, xcvu31p, xcvu33p */
+			break;
+		}
 	} else if (family.substr(0, 8) == "spartan3") {
 		_fpga_family = SPARTAN3_FAMILY;
 	} else if (family == "xcf") {
@@ -927,15 +940,10 @@ float Xilinx::get_spiOverJtag_version()
 	uint32_t idcode = _jtag->get_target_device_id();
 
 	/* Select the correct device and its associated USER4 register */
-	if (fpga_list[idcode].family == "virtexusp" &&
-			fpga_list[idcode].model == "xcvu7p") {
+	/* Multi-SLR Virtex UltraScale+: USER4 targets the master SLR */
+	if (fpga_list[idcode].family == "virtexusp" && _irlen > 6) {
 		_jtag->shiftIR(get_ircode(_ircode_map, "USER4"), NULL, _irlen);
-	}
-	else if (fpga_list[idcode].family == "virtexusp" &&
-			fpga_list[idcode].model == "xcvu9p") {
-        	_jtag->shiftIR(get_ircode(_ircode_map, "USER4"), NULL, _irlen);
-	}
-	else {
+	} else {
 		_jtag->shiftIR(USER4, _irlen, Jtag::UPDATE_IR);
 	}
 

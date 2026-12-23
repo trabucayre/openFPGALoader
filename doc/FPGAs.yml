@@ -363,6 +363,7 @@ Xilinx:
   - Description: Virtex UltraScale+
     Model:
       - xcvu9p
+      - xcvu13p
     URL: https://www.xilinx.com/products/silicon-devices/fpga/virtex-ultrascale-plus.html#productTable
     Memory: OK
     Flash: OK
