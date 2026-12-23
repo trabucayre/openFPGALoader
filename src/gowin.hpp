@@ -109,9 +109,9 @@ class Gowin: public Device, FlashInterface {
 		bool pollFlag(uint32_t mask, uint32_t value);
 		bool eraseSRAM();
 		bool eraseFLASH();
-		void programFlash();
+		bool programFlash();
 		void programExtFlash(unsigned int offset, bool unprotect_flash);
-		void programSRAM();
+		bool programSRAM();
 		bool writeSRAM(const uint8_t *data, int length);
 		bool writeFLASH(uint32_t page, const uint8_t *data, int length, bool invert_bits = false);
 		void displayReadReg(const char *, uint32_t dev);
@@ -120,8 +120,9 @@ class Gowin: public Device, FlashInterface {
 		/*!
 		 * \brief compare usercode register with fs checksum and/or
 		 *        .fs usercode field
+		 * \return true on match, false otherwise
 		 */
-		void checkCRC();
+		bool checkCRC();
 
 		/* ---------------- */
 		/* Arora V specific */

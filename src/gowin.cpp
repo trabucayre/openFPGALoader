@@ -274,8 +274,9 @@ void Gowin::reset()
 	send_command(NOOP);
 }
 
-void Gowin::programFlash()
+bool Gowin::programFlash()
 {
+	bool ret = true;
 	const uint8_t *data = NULL;
 	int length = 0;
 	if (_fs) {
@@ -286,51 +287,55 @@ void Gowin::programFlash()
 	if (_jtag->getClkFreq() > 2500000)
 		_jtag->setClkFreq(2500000);  // default for GOWIN, should use LoadingRate from file header
 
-	send_command(CONFIG_DISABLE);
-	send_command(0);
+	if (!send_command(CONFIG_DISABLE))
+		return false;
+	if (!send_command(0))
+		return false;
 	_jtag->set_state(Jtag::TEST_LOGIC_RESET);
 	uint32_t state = readStatusReg();
 	if ((state & (STATUS_GOWIN_VLD | STATUS_POR)) == 0) {
 		displayReadReg("Either GOWIN_VLD or POR should be set, aborting", state);
-		return;
+		return false;
 	}
 
 	if (!eraseSRAM())
-		return;
+		return false;
 
 	if (!enableCfg())
-		return;
+		return false;
 	if (!eraseFLASH())
-		return;
+		return false;
 	if (!disableCfg())
-		return;
+		return false;
 	/* test status a faire */
 	if (data) {
 		if (!writeFLASH(0, data, length))
-			return;
+			return false;
 	}
 
 	if (_mcufw) {
 		const uint8_t *mcu_data = _mcufw->getData();
 		int mcu_length = _mcufw->getLength();
 		if (!writeFLASH(0x380, mcu_data, mcu_length))
-			return;
+			return false;
 	}
 
 	if (_userflash) {
 		const uint8_t *userflash_data = _userflash->getData();
 		int userflash_length = _userflash->getLength();
 		if (!writeFLASH(0x6D0, userflash_data, userflash_length, true))
-			return;
+			return false;
 	}
 
 	if (_verify)
 		printWarn("writing verification not supported");
 
 	if (!disableCfg())
-		return;
-	send_command(RELOAD);
-	send_command(NOOP);
+		return false;
+	if (!send_command(RELOAD))
+		return false;
+	if (!send_command(NOOP))
+		return false;
 
 	/* wait for reload */
 	usleep(4*150*1000); // FIXME: adapt delay for each family/model
@@ -338,10 +343,11 @@ void Gowin::programFlash()
 	/* check if file checksum == checksum in FPGA */
 	/* don't try to read checksum in mcufw mode only */
 	if (!skip_checksum && data)
-		checkCRC();
+		ret = checkCRC();
 
 	if (_verbose)
 		displayReadReg("after program flash", readStatusReg());
+	return ret;
 }
 
 void Gowin::programExtFlash(unsigned int offset, bool unprotect_flash)
@@ -386,8 +392,9 @@ void Gowin::programExtFlash(unsigned int offset, bool unprotect_flash)
 	}
 }
 
-void Gowin::programSRAM()
+bool Gowin::programSRAM()
 {
+	bool ret = true;
 	if (_verbose) {
 		displayReadReg("before program sram", readStatusReg());
 	}
@@ -399,17 +406,18 @@ void Gowin::programSRAM()
 	}
 
 	if (!eraseSRAM())
-		return;
+		return false;
 
 	/* load bitstream in SRAM */
 	if (!writeSRAM(_fs->getData(), _fs->getLength()))
-		return;
+		return false;
 
 	/* ocheck if file checksum == checksum in FPGA */
 	if (!skip_checksum)
-		checkCRC();
+		ret = checkCRC();
 	if (_verbose)
 		displayReadReg("after program sram", readStatusReg());
+	return ret;
 }
 
 void Gowin::program(unsigned int offset, bool unprotect_flash)
@@ -421,15 +429,18 @@ void Gowin::program(unsigned int offset, bool unprotect_flash)
 		if (_external_flash)
 			programExtFlash(offset, unprotect_flash);
 		else
-			programFlash();
+			if (!programFlash())
+				throw std::runtime_error("Gowin: failed to program "
+					"internal Flash");
 	} else if (_mode == MEM_MODE) {
-		programSRAM();
+		if (!programSRAM())
+			throw std::runtime_error("Gowin: failed to load bitstreamé");
 	}
 
 	return;
 }
 
-void Gowin::checkCRC()
+bool Gowin::checkCRC()
 {
 	uint32_t ucode = readUserCode();
 	uint16_t checksum = static_cast<FsParser *>(_fs.get())->checksum();
@@ -452,10 +463,10 @@ void Gowin::checkCRC()
 	snprintf(mess, 256, "Read: 0x%08x checksum: 0x%04x\n", ucode, checksum);
 	printError("CRC check : FAIL");
 	printError(mess);
-	return;
+	return false;
 success:
 	printSuccess("CRC check: Success");
-	return;
+	return true;
 }
 
 bool Gowin::enableCfg()
@@ -583,6 +594,9 @@ bool Gowin::pollFlag(uint32_t mask, uint32_t value)
 	return true;
 }
 
+#if 0
+// keep commented but used by a section of code
+// commented
 static inline uint32_t gowin_bswap_32(uint32_t x)
 {
 	return  ((x << 24) & 0xff000000) |
@@ -590,6 +604,7 @@ static inline uint32_t gowin_bswap_32(uint32_t x)
 		((x >>  8) & 0x0000ff00) |
 		((x >> 24) & 0x000000ff);
 }
+#endif
 
 /* TN653 p. 17-21 */
 bool Gowin::writeFLASH(uint32_t page, const uint8_t *data, int length, bool invert_bits)
@@ -776,8 +791,7 @@ bool Gowin::writeFLASH(uint32_t page, const uint8_t *data, int length, bool inve
 
 bool Gowin::connectJtagToMCU()
 {
-	send_command(SWITCH_TO_MCU_JTAG);
-	return true;
+	return send_command(SWITCH_TO_MCU_JTAG);
 }
 
 /* TN653 p. 9 */
