@@ -112,7 +112,7 @@ int POFParser::parse()
 		}
 		uint32_t size = ARRAY2INT32((&_raw_data.data()[pos]));
 		pos += 4;
-		if ((pos >= file_size) || ((pos + size) > file_size)) {
+		if ((pos >= file_size) || (size > file_size - pos)) {
 			printError("POFParser: Bound check: can't parse section");
 			return -1;
 		}
@@ -122,6 +122,19 @@ int POFParser::parse()
 			return -1;
 		}
 		pos += ret;
+	}
+
+	/* sections are offsets in the configuration data (flag 0x11) */
+	if (_bit_data.empty()) {
+		printError("POFParser: no configuration data (flag 0x11)");
+		return -1;
+	}
+	for (auto it = mem_section.begin(); it != mem_section.end(); it++) {
+		if (static_cast<size_t>((*it).second.offset) + 0x0C > _bit_data.size()) {
+			printError("POFParser: section " + (*it).first +
+				" starts after the end of the configuration data");
+			return -1;
+		}
 	}
 
 	/* update pointers to memory area */
@@ -234,7 +247,8 @@ uint32_t POFParser::parseSection(uint16_t flag, uint32_t pos, uint32_t size)
 					// followed by flash sections separates by ';'
 					// 1B + name + ' ' + cfg data offset (bits) + size (bits)
 			content = _raw_data.substr(pos, size);
-			parseFlag26(flag, pos, size, content);
+			if (!parseFlag26(flag, pos, size, content))
+				return -1;
 			break;
 		default:
 			snprintf(mess, 1024, "unknown flag 0x%02x: offset %u length %u",
@@ -251,7 +265,7 @@ uint32_t POFParser::parseSection(uint16_t flag, uint32_t pos, uint32_t size)
  * followed by flash sections separates by ';'
  * 1B + name + ' ' + cfg data offset (bits) + size (bits)
  */
-void POFParser::parseFlag26(uint16_t flag, uint32_t pos,
+bool POFParser::parseFlag26(uint16_t flag, uint32_t pos,
 		uint32_t size, const std::string &payload)
 {
 	if (_verbose)
@@ -259,6 +273,11 @@ void POFParser::parseFlag26(uint16_t flag, uint32_t pos,
 
 	if (size != payload.size())
 		printf("mismatch size\n");
+
+	if (payload.size() < 12) {
+		printError("POFParser: flag 0x1a section too small");
+		return false;
+	}
 
 	if (_verbose) {
 		uint32_t val0 = ARRAY2INT32((&payload.c_str()[0]));
@@ -277,11 +296,24 @@ void POFParser::parseFlag26(uint16_t flag, uint32_t pos,
 		std::sregex_token_iterator it{words[i].begin(), words[i].end(),
 			sp_reg, -1};
 		std::vector<std::string> sect{it, {}};
-		uint32_t start = stoul(sect[1], nullptr, 16);
-		uint32_t length = stoul(sect[2], nullptr, 16);
+		/* id + name, start offset, length */
+		if (sect.size() < 3 || sect[0].empty()) {
+			printError("POFParser: malformed flash section entry");
+			return false;
+		}
+		uint32_t start, length;
+		try {
+			start = stoul(sect[1], nullptr, 16);
+			length = stoul(sect[2], nullptr, 16);
+		} catch (const std::exception &) {
+			printError("POFParser: invalid flash section offset or length");
+			return false;
+		}
 		uint8_t id = static_cast<uint8_t>(sect[0][0]);
 		std::string name = sect[0].substr(1);
 		mem_section.insert(std::pair<std::string, memory_section_t>(
 					name, {id, name, start, NULL, length}));
 	}
+
+	return true;
 }
