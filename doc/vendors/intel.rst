@@ -14,6 +14,18 @@ Intel/Altera
   * de0nano
   * DE23-Lite
 
+DE25-Nano detection
+-------------------
+
+To scan the JTAG chain using the onboard USB-Blaster III, run
+
+.. code-block:: bash
+
+    openFPGALoader -b de25nano --detect
+
+The chain contains the Agilex 5 SoC and may also include its Arm debug
+port. Support for this board is currently limited to detection.
+
 Loading a bitstream
 -------------------
 

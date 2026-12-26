@@ -350,6 +350,13 @@ usb-blasterIII:
     URL: https://www.intel.com/content/dam/www/programmable/us/en/pdfs/literature/ug/ug_usb_blstr_ii_cable.pdf
 
 
+usb-blasterIII_1:
+
+  - Name: Terasic DE25-Nano USB-Blaster III
+    Description: Onboard FT4232H, channel A (09fb:6026)
+    URL: https://www.terasic.com.tw/cgi-bin/page/archive.pl?Language=English&No=1384
+
+
 xilinxPlatformCableUsb:
 
   - Name: Xilinx Platform Cable USB (XPCU)
