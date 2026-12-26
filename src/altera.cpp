@@ -1065,6 +1065,7 @@ bool Altera::agilex_poll_status(uint64_t *expected, uint64_t *mask,
 	uint32_t check_len, int max_poll)
 {
 	const uint8_t isc_sr[2] = AGILEX_ISC_SR;
+	const uint8_t zeros[5] = {};
 	_jtag->shiftIR((unsigned char *)isc_sr, NULL, IRLENGTH);
 	_jtag->toggleClk(agilex_toggle_length);
 	if (_verbose)
@@ -1075,8 +1076,8 @@ bool Altera::agilex_poll_status(uint64_t *expected, uint64_t *mask,
 		const uint64_t exp = expected[check];
 		const uint64_t msk = mask[check];
 		for (int i = 0; i < max_poll && !match; i++) {
-			uint8_t status[5];
-			_jtag->shiftDR(NULL, status, 34);
+			uint8_t status[5] = {};
+			_jtag->shiftDR(zeros, status, 34);
 			_jtag->toggleClk(agilex_toggle_length);
 			uint64_t res = uintStarTo64(status) & 0x3FFFFFFFF;
 			if (_verbose) {
