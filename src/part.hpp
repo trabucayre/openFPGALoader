@@ -363,8 +363,10 @@ static std::map <uint32_t, fpga_model> fpga_list = {
 	{0x436db0dd, {"altera", "agilex 3", "A3CZ135", 10}},
 
 	/* Altera Agilex 5 */
-	{0x4362c0dd, {"altera", "agilex 5", "A5EB013B",  10}},
 	{0x4369c0dd, {"altera", "agilex 5", "A5EC008B",  10}},
+
+	/* Altera Agilex 5 SoC */
+	{0x4362c0dd, {"altera", "agilex 5 SoC", "A5EB013B", 10}},
 
 	/**************************************************************************/
 	/*                             Efinix                                     */

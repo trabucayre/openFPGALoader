@@ -144,7 +144,7 @@ static std::map <std::string, cable_t> cable_list = {
 	{"usb-blasterII_1",    CABLE_DEF(MODE_USBBLASTER, 0x09Fb, 0x6010                   )},
 	{"usb-blasterIII",     FTDI_SER(0x09fb, 0x6022, FTDI_INTF_A, 0x08, 0x3B, 0x58, 0xb0)},
 	/* DE25-Nano: drive ADBUS4 high to enable the JTAG buffer. */
-	{"usb-blasterIII_1",   FTDI_SER(0x09fb, 0x6026, FTDI_INTF_A, 0x18, 0x1B, 0x00, 0x00)},
+	{"usb-blasterIII_4232", FTDI_SER(0x09fb, 0x6026, FTDI_INTF_A, 0x18, 0x1B, 0x00, 0x00)},
 	{"xilinxPlatformCableUsb",     CABLE_DEF(MODE_XPCU, 0x03fd, 0x0013                 )},
 	{"xilinxPlatformCableUsb_alt", CABLE_DEF(MODE_XPCU, 0x03fd, 0x000D                 )},
 	{"xvc-client",         CABLE_DEF(MODE_XVC_CLIENT, 0x0000, 0x0000                   )},

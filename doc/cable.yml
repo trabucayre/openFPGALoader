@@ -350,7 +350,7 @@ usb-blasterIII:
     URL: https://www.intel.com/content/dam/www/programmable/us/en/pdfs/literature/ug/ug_usb_blstr_ii_cable.pdf
 
 
-usb-blasterIII_1:
+usb-blasterIII_4232:
 
   - Name: Terasic DE25-Nano USB-Blaster III
     Description: Onboard FT4232H, channel A (09fb:6026)
