@@ -8,8 +8,10 @@
 #include <inttypes.h>
 #include <string.h>
 
+#include <chrono>
 #include <map>
 #include <string>
+#include <thread>
 
 #include "common.hpp"
 #include "device.hpp"
@@ -1166,6 +1168,26 @@ bool Altera::agilex_isc_init()
 	if (!agilex_poll_status(&stp2_exp, &stp2_mask, 1, 300)) {
 		printError("Error during ISC configure mode");
 		return false;
+	}
+
+	/* The Arm DAP can disappear while the SDM processes command 5.
+	 * Refresh the bypass lengths before shifting the next instruction.
+	 */
+	int index = _jtag->get_device_index();
+	auto expected = _jtag->get_devices_list();
+	if (index > 0 && expected[index - 1] == 0x4ba06477) {
+		_jtag->flush();
+		std::this_thread::sleep_for(std::chrono::milliseconds(50));
+		_jtag->detectChain(32);
+		const auto devices = _jtag->get_devices_list();
+		if (devices != expected) {
+			/* Preserve --index-chain even when several FPGAs share an ID. */
+			expected.erase(expected.begin() + index - 1);
+			if (devices != expected)
+				throw std::runtime_error("Unexpected JTAG chain after Agilex configuration request");
+			--index;
+		}
+		_jtag->device_select(index);
 	}
 
 	return true;
