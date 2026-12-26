@@ -1229,7 +1229,7 @@ bool Altera::agilex_load_bitstream(const uint8_t *data, const uint32_t length)
 	/* Pre command */
 	_jtag->shiftIR((unsigned char *)stat_cmd, NULL, IRLENGTH);
 	_jtag->toggleClk(agilex_toggle_length);
-	_jtag->shiftDR((unsigned char *)start, NULL, 34);
+	_jtag->shiftDR((unsigned char *)start, NULL, 37);
 	_jtag->toggleClk(agilex_toggle_length);
 
 	uint32_t wr_pos = 0;
