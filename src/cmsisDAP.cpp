@@ -435,7 +435,7 @@ bool CmsisDAP::initWithBulk(const cable_t &cable, int8_t /*verbose*/,
 		return false;
 	}
 
-	std::vector<cmsis_dap_v2_dev_t> devices = findCmsisDapDevices(cable.vid, cable.pid);
+	std::vector<cmsis_dap_v2_dev_t> devices = findCmsisDapDevices(cable.vid, cable.pid, cable.config.index);
 
 	/* Check if one and only device is found
 	 * otherwise fails when no devices found or more than one present
@@ -505,7 +505,7 @@ bool CmsisDAP::initWithBulk(const cable_t &cable, int8_t /*verbose*/,
  * is responsible for closing handles it does not use.
  */
 std::vector<CmsisDAP::cmsis_dap_v2_dev_t>
-CmsisDAP::findCmsisDapDevices(uint16_t vid, uint16_t pid)
+CmsisDAP::findCmsisDapDevices(uint16_t vid, uint16_t pid, int index)
 {
 	std::vector<cmsis_dap_v2_dev_t> result;
 	struct libusb_device **devs;
@@ -568,6 +568,9 @@ CmsisDAP::findCmsisDapDevices(uint16_t vid, uint16_t pid)
 			for (int intf = 0; intf < cfg_desc->bNumInterfaces && !intf_found; intf++) {
 				const struct libusb_interface_descriptor *intf_desc =
 					&cfg_desc->interface[intf].altsetting[0];
+
+				if (index != -1 && intf_desc->bInterfaceNumber != index)
+					continue;
 
 				/* require two bulk endpoints: [0] OUT, [1] IN */
 				if (intf_desc->bNumEndpoints < 2 ||
