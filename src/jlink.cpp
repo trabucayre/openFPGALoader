@@ -666,6 +666,11 @@ bool Jlink::get_result()
 
 bool Jlink::set_ks_power(bool val)
 {
+	/* skip Kickstart power supply when not supported by
+	 * the probe (JLINK EDU Mini)
+	 */
+	if ((_caps & EMU_CAP_SET_KS_POWER) == 0)
+		return true;
 	if (!cmd_write(EMU_CMD_SET_KS_POWER, static_cast<uint8_t>((val) ? 1 : 0)))
 		return false;
 	return true;

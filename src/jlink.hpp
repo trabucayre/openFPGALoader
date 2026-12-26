@@ -151,6 +151,7 @@ class Jlink: public JtagInterface {
 			EMU_CAP_WRITE_CONFIG   = (1 <<  5),
 			EMU_CAP_SPEED_INFO     = (1 <<  9),
 			EMU_CAP_GET_HW_INFO    = (1 << 12),
+			EMU_CAP_SET_KS_POWER   = (1 << 13),
 			EMU_CAP_SELECT_IF      = (1 << 17),
 			EMU_CAP_GET_CPU_CAPS   = (1 << 21)
 		} emu_caps_t;
