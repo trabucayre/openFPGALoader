@@ -1288,7 +1288,7 @@ bool Altera::agilex_load_bitstream(const uint8_t *data, const uint32_t length)
 
 bool Altera::agilex_program()
 {
-	RawParser rbf(_filename, _verbose);
+	RawParser rbf(_filename, false);
 	rbf.parse();
 
 	const uint32_t rbf_length = rbf.getLength() / 8;
