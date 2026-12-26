@@ -1062,7 +1062,7 @@ bool Altera::sectors_mask_start_end_addr(const Altera::max10_mem_t *mem,
 static uint32_t agilex_toggle_length = 16;
 
 bool Altera::agilex_poll_status(uint64_t *expected, uint64_t *mask,
-	uint32_t check_len, int max_poll)
+	uint32_t check_len, std::chrono::milliseconds timeout)
 {
 	const uint8_t isc_sr[2] = AGILEX_ISC_SR;
 	_jtag->shiftIR((unsigned char *)isc_sr, NULL, IRLENGTH);
@@ -1070,11 +1070,14 @@ bool Altera::agilex_poll_status(uint64_t *expected, uint64_t *mask,
 	if (_verbose)
 		printf("Begin\n");
 
+	/* Quartus JAM allows 20 ms per retry. Our scan rate depends on
+	 * the cable, so use one deadline for the whole response.
+	 */
+	const auto deadline = std::chrono::steady_clock::now() + timeout;
 	for (uint32_t check = 0; check < check_len; check++) {
-		bool match = false;
 		const uint64_t exp = expected[check];
 		const uint64_t msk = mask[check];
-		for (int i = 0; i < max_poll && !match; i++) {
+		for (int i = 0; ; i++) {
 			uint8_t status[5];
 			_jtag->shiftDR(NULL, status, 34);
 			_jtag->toggleClk(agilex_toggle_length);
@@ -1088,10 +1091,11 @@ bool Altera::agilex_poll_status(uint64_t *expected, uint64_t *mask,
 			}
 			// It's silly but mask must be applied to expected
 			// too...
-			match = ((res & msk) == (msk & exp));
+			if ((res & msk) == (msk & exp))
+				break;
+			if (std::chrono::steady_clock::now() >= deadline)
+				return false;
 		}
-		if (!match)
-			return false;
 	}
 	return true;
 }
@@ -1163,7 +1167,7 @@ bool Altera::agilex_isc_init()
 
 	uint64_t stp2_exp = 0x000000003;
 	uint64_t stp2_mask = 0x3FDFFFFFD;
-	if (!agilex_poll_status(&stp2_exp, &stp2_mask, 1, 300)) {
+	if (!agilex_poll_status(&stp2_exp, &stp2_mask, 1, std::chrono::seconds(6))) {
 		printError("Error during ISC configure mode");
 		return false;
 	}
