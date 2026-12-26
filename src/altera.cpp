@@ -47,7 +47,7 @@ Altera::Altera(Jtag *jtag, const std::string &filename,
 		_fpga_family = MAX10_FAMILY;
 	} else if (family == "agilex 3") {
 		_fpga_family = AGILEX3_FAMILY;
-	} else if (family == "agilex 5") {
+	} else if (family == "agilex 5" || family == "agilex 5 SoC") {
 		_fpga_family = AGILEX5_FAMILY;
 	} else {
 		_fpga_family = CYCLONE_MISC;  // FIXME

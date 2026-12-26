@@ -177,6 +177,13 @@ Altera:
     Memory: RBF
     Flash: NT
 
+  - Description: Agilex 5 SoC
+    Model:
+      - A5EB013B
+    URL: https://www.altera.com/products/fpga/agilex/5
+    Memory: NT
+    Flash: NT
+
 
 Lattice:
 

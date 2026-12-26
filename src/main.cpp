@@ -1329,7 +1329,7 @@ void displaySupported(const struct arguments &args)
 
 	if (args.list_boards) {
 		std::stringstream t;
-		t << std::setw(27) << std::left << "board name" << std::setw(19) << "cable_name";
+		t << std::setw(27) << std::left << "board name" << std::setw(21) << "cable_name";
 		t << std::setw(25) << "fpga_part";
 		printSuccess(t.str());
 		for (auto b = board_list.begin(); b != board_list.end(); b++) {
@@ -1341,7 +1341,7 @@ void displaySupported(const struct arguments &args)
 				cable_name = "Undefined";
 			if (fpga_part.size() == 0)
 				fpga_part = "Undefined";
-			ss << std::setw(27) << std::left << (*b).first << std::setw(19) << cable_name;
+			ss << std::setw(27) << std::left << (*b).first << std::setw(21) << cable_name;
 			ss << std::setw(25)<< fpga_part;
 			printInfo(ss.str());
 		}
