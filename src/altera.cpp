@@ -253,7 +253,8 @@ void Altera::program(unsigned int offset, bool unprotect_flash)
 			printError("Altera: Error Write to flash for Agilex not supported");
 			return;
 		}
-		agilex_program();
+		if (!agilex_program())
+			throw std::runtime_error("Agilex configuration failed");
 		return;
 	}
 
