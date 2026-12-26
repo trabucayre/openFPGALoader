@@ -113,7 +113,7 @@ class CmsisDAP: public JtagInterface {
 			int packet_size;
 		};
 
-		std::vector<cmsis_dap_v2_dev_t> findCmsisDapDevices(uint16_t vid, uint16_t pid);
+		std::vector<cmsis_dap_v2_dev_t> findCmsisDapDevices(uint16_t vid, uint16_t pid, int index);
 		bool initWithBulk(const cable_t &cable, int8_t verbose, bool err_as_info);
 #endif
 		int read_info(uint8_t info, uint8_t *rd_info, int max_len);
