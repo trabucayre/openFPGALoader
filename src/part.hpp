@@ -365,6 +365,9 @@ static std::map <uint32_t, fpga_model> fpga_list = {
 	/* Altera Agilex 5 */
 	{0x4369c0dd, {"altera", "agilex 5", "A5EC008B",  10}},
 
+	/* Altera Agilex 5 SoC */
+	{0x4362c0dd, {"altera", "agilex 5 SoC", "A5EB013B", 10}},
+
 	/**************************************************************************/
 	/*                             Efinix                                     */
 	/**************************************************************************/
@@ -509,6 +512,7 @@ typedef struct {
 
 static std::map <uint32_t, misc_device> misc_dev_list = {
 	{0x4ba00477, {"ARM cortex A9",         4}},
+	{0x4ba06477, {"Arm CoreSight SOC-600", 4}},
 	{0x5ba00477, {"ARM cortex A53",        4}},
 	{0xfffffffe, {"ZynqMP dummy device",   12}},
 	{0x1000563d, {"GD32VF103", 5}},
