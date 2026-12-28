@@ -73,8 +73,9 @@ class POFParser: public ConfigBitstreamParser {
 		 * \param[in] flag: 16Bits flag
 		 * \param[in] pos : 32bits _raw_data's offset
 		 * \param[in] size: 32bits content's size
+		 * \return false if the section is malformed
 		 */
-		void parseFlag26(uint16_t flag, uint32_t pos,
+		bool parseFlag26(uint16_t flag, uint32_t pos,
 			uint32_t size, const std::string &payload);
 
 		/*!
