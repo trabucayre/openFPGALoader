@@ -52,18 +52,28 @@ int AnlogicBitParser::parseHeader()
 			return -1;
 		}
 
+		if (buffer.size() < 2) {
+			printError("header line is too short");
+			return -1;
+		}
+
 		std::string content = buffer.substr(2); // drop '# '
 		size_t pos = content.find(':');
 		if (pos == std::string::npos) {
 			_hdr["tool"] = content;
 		} else {
+			if (pos + 2 > content.size()) {
+				printError("header entry is missing value");
+				return -1;
+			}
 			std::string entry = content.substr(0, pos);
 			std::string val = content.substr(pos+2);
 			_hdr[entry] = val;
 		}
 	}
 
-	if (_raw_data[ret] != 0x00) {
+	if (ret < 0 || static_cast<size_t>(ret) >= _raw_data.size() ||
+			_raw_data[ret] != 0x00) {
 		printError("Header must end with 0x00 (binary) bit");
 		ret = -1;
 	}
@@ -79,9 +89,13 @@ int AnlogicBitParser::parse()
 	if ((end_header = parseHeader()) == -1)
 		return EXIT_FAILURE;
 
-	unsigned int pos = end_header;
+	size_t pos = end_header;
 	std::vector<std::vector<uint8_t>> blocks;
 	do {
+		if (pos + 2 > _raw_data.size()) {
+			printError("truncated block header");
+			return EXIT_FAILURE;
+		}
 		uint16_t len = (((uint16_t)_raw_data[pos]) << 8) |
 			(0xff & (uint16_t)_raw_data[pos + 1]);
 
