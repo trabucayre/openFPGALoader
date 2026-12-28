@@ -12,6 +12,7 @@
 #include <map>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include "common.hpp"
 #include "device.hpp"
@@ -49,8 +50,10 @@ Altera::Altera(Jtag *jtag, const std::string &filename,
 		_fpga_family = MAX10_FAMILY;
 	} else if (family == "agilex 3") {
 		_fpga_family = AGILEX3_FAMILY;
-	} else if (family == "agilex 5" || family == "agilex 5 SoC") {
+	} else if (family == "agilex 5") {
 		_fpga_family = AGILEX5_FAMILY;
+	} else if (family == "agilex 5 SoC") {
+		_fpga_family = AGILEX5_SOC_FAMILY;
 	} else {
 		_fpga_family = CYCLONE_MISC;  // FIXME
 	}
@@ -250,7 +253,8 @@ void Altera::program(unsigned int offset, bool unprotect_flash)
 	}
 
 	/* Specific case for Agilex */
-	if (_fpga_family == AGILEX3_FAMILY || _fpga_family == AGILEX5_FAMILY) {
+	if (_fpga_family == AGILEX3_FAMILY || _fpga_family == AGILEX5_FAMILY ||
+			_fpga_family == AGILEX5_SOC_FAMILY) {
 		if (_mode != Device::MEM_MODE) {
 			printError("Altera: Error Write to flash for Agilex not supported");
 			return;
@@ -1170,27 +1174,39 @@ bool Altera::agilex_isc_init()
 		return false;
 	}
 
-	/* The Arm DAP can disappear while the SDM processes command 5.
-	 * Refresh the bypass lengths before shifting the next instruction.
-	 */
-	int index = _jtag->get_device_index();
-	auto expected = _jtag->get_devices_list();
-	if (index > 0 && expected[index - 1] == 0x4ba06477) {
-		_jtag->flush();
-		std::this_thread::sleep_for(std::chrono::milliseconds(50));
-		_jtag->detectChain(32);
-		const auto devices = _jtag->get_devices_list();
-		if (devices != expected) {
-			/* Preserve --index-chain even when several FPGAs share an ID. */
-			expected.erase(expected.begin() + index - 1);
-			if (devices != expected)
-				throw std::runtime_error("Unexpected JTAG chain after Agilex configuration request");
-			--index;
-		}
-		_jtag->device_select(index);
-	}
-
 	return true;
+}
+
+/* The Arm DAP can disappear from the chain while the SDM processes the
+ * configuration request. Detect the chain again to refresh the bypass
+ * lengths before shifting the next instruction.
+ */
+void Altera::agilex_soc_update_chain()
+{
+	int index = _jtag->get_device_index();
+	std::vector<uint32_t> expected = _jtag->get_devices_list();
+
+	/* The IDCODE is shared with devices without HPS: nothing to do
+	 * when there is no Arm DAP just before the FPGA.
+	 */
+	if (index == 0 || expected[index - 1] != 0x4ba06477)
+		return;
+
+	_jtag->flush();
+	std::this_thread::sleep_for(std::chrono::milliseconds(50));
+	_jtag->detectChain(32);
+
+	const std::vector<uint32_t> devices = _jtag->get_devices_list();
+	if (devices != expected) {
+		/* Only the DAP may be missing. Don't search the FPGA by IDCODE:
+		 * several devices in the chain may share the same one.
+		 */
+		expected.erase(expected.begin() + index - 1);
+		if (devices != expected)
+			throw std::runtime_error("Unexpected JTAG chain after Agilex configuration request");
+		--index;
+	}
+	_jtag->device_select(index);
 }
 
 bool Altera::agilex_exit_and_conf_done()
@@ -1318,6 +1334,8 @@ bool Altera::agilex_program()
 
 	if (!agilex_isc_init())
 		return false;
+	if (_fpga_family == AGILEX5_SOC_FAMILY)
+		agilex_soc_update_chain();
 	if (!agilex_load_bitstream(rbf_data, rbf_length))
 		return false;
 	if (!agilex_exit_and_conf_done())
