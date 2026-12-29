@@ -84,6 +84,16 @@ struct cable_t {
 #define CABLE_DEF_FULL(_type, _vid, _pid, _blv, _bld, _bhv, _bhd) \
 	{_type, _vid, _pid, 0, 0, {0, _blv, _bld, _bhv, _bhd, 0, -1}}
 
+/* Xilinx Platform Cable USB PIDs before firmware loading */
+inline const std::map<uint16_t, const char *> xpcu_firmware = {
+	{0x0007, "xusbdfwu.hex"},
+	{0x0009, "xusb_xup.hex"},
+	{0x000d, "xusb_emb.hex"},
+	{0x000f, "xusb_xlp.hex"},
+	{0x0013, "xusb_xp2.hex"},
+	{0x0015, "xusb_xse.hex"},
+};
+
 static std::map <std::string, cable_t> cable_list = {
 	// last 4 bytes are ADBUS7-0 value, ADBUS7-0 direction, ACBUS7-0 value, ACBUS7-0 direction
 	// some cables requires explicit values on some of the I/Os

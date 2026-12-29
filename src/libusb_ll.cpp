@@ -387,19 +387,8 @@ std::string libusb_ll::get_probe_type(const uint16_t vid, const uint16_t pid)
 			return "unknown FTDI";
 		}
 	}
-	/* Xilinx Platform Cable USB before and after firmware loading */
-	if (vid == 0x03fd) {
-		switch (pid) {
-		case 0x0007:
-		case 0x0008:
-		case 0x0009:
-		case 0x000d:
-		case 0x000f:
-		case 0x0013:
-		case 0x0015:
-			return "xilinxPlatformCableUsb";
-		}
-	}
+	if (vid == 0x03fd && xpcu_firmware.find(pid) != xpcu_firmware.end())
+		return "xilinxPlatformCableUsb";
 	// FIXME: DFU device can't be detected here
 	for (const auto& b : cable_list) {
 		const cable_t &c = b.second;
