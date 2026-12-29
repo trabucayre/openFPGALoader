@@ -387,6 +387,8 @@ std::string libusb_ll::get_probe_type(const uint16_t vid, const uint16_t pid)
 			return "unknown FTDI";
 		}
 	}
+	if (vid == 0x03fd && xpcu_firmware.find(pid) != xpcu_firmware.end())
+		return "xilinxPlatformCableUsb";
 	// FIXME: DFU device can't be detected here
 	for (const auto& b : cable_list) {
 		const cable_t &c = b.second;

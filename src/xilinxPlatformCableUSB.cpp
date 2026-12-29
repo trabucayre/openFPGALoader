@@ -11,13 +11,13 @@
 #include <string>
 #include <vector>
 
+#include "cable.hpp"
 #include "display.hpp"
 #include "fx2_ll.hpp"
+#include "libusb_ll.hpp"
 #include "xilinxPlatformCableUSB.hpp"
 
 #define XPCU_BREQUEST             0xB0
-#define XPCU_INITIALIZED_VID      0x03fd
-#define XPCU_INITIALIZED_PID      0x0008
 #define XPCU_CMD_DISABLE          0x10
 #define XPCU_CMD_ENABLE           0x18
 #define XPCU_CMD_SET_SPEED        0x28
@@ -52,45 +52,59 @@ XilinxPlatformCableUSB::XilinxPlatformCableUSB(const uint16_t vid,
 		_buffer_bit_size((_buffer_size / 2 * 4) - 1)
 {
 	std::string firmware_file;
-	/* firmare path must be known:
-	 * 1/ provided by user
-	 * 2/ from Vivado install directory
-	 * 3/ from ISE install directory
-	 */
-	if (firmware_path.empty() && strlen(ISE_DIR) == 0 && strlen(VIVADO_DIR) == 0) {
-		printError("missing FX2 firmware");
-		printError("use --probe-firmware with something");
-		printError("like /opt/Xilinx/14.7/ISE_DS/ISE/bin/lin64/xusb_xp2.hex for ISE");
-		printError("or   /opt/Xilinx/Vivado/VERSION/data/xicom/xusb_xp2.hex for Vivado");
-		printError("Or use -DISE_DIR=/opt/Xilinx/14.7 / -DVIVADO_DIR=/opt/Xilinx/Vivado/VERSION at build time");
-		throw std::runtime_error("xilinxPlatformCableUSB: missing firmware");
+	uint16_t uninit_pid = 0;
+
+	{
+		libusb_ll usb(0, 0, verbose);
+		/* Prefer a cable matching the requested VID/PID. */
+		if (usb.get_devices_list(vid, pid, 0, 0, "", false) == 0) {
+			usb.get_devices_list(nullptr, "", false);
+			for (auto *dev : usb.usb_dev_list()) {
+				struct libusb_device_descriptor desc;
+				if (libusb_get_device_descriptor(dev, &desc) < 0 ||
+						desc.idVendor != XPCU_DEFAULT_VID)
+					continue;
+				const auto fw = xpcu_firmware.find(desc.idProduct);
+				if (fw != xpcu_firmware.end()) {
+					uninit_pid = fw->first;
+					firmware_file = fw->second;
+				}
+			}
+		}
 	}
 
 	/* Extract firmware according to possibilities */
 	if (!firmware_path.empty())
 		firmware_file = firmware_path;
-	else if (strlen(VIVADO_DIR) > 0)
-		firmware_file = VIVADO_DIR "/data/xicom/";
-	else if (strlen(ISE_DIR) > 0)
-		firmware_file = ISE_DIR "/ISE_DS/ISE/bin/lin64/";
-
-	if (firmware_path.empty()) {
-		if (pid == 0x0d)
-			firmware_file += "xusb_emb.hex";
-		else
-			firmware_file += "xusb_xp2.hex";
+	else if (!firmware_file.empty() && strlen(VIVADO_DIR) > 0)
+		firmware_file = VIVADO_DIR "/data/xicom/" + firmware_file;
+	else if (!firmware_file.empty() && strlen(ISE_DIR) > 0)
+		firmware_file = ISE_DIR "/ISE_DS/ISE/bin/lin64/" + firmware_file;
+	else if (!firmware_file.empty()) {
+		/* firmware path must be known:
+		 * 1/ provided by user
+		 * 2/ from Vivado install directory
+		 * 3/ from ISE install directory
+		 */
+		printError("missing FX2 firmware");
+		printError("use --probe-firmware with something");
+		printError("like /opt/Xilinx/14.7/ISE_DS/ISE/bin/lin64/xusb_xp2.hex for ISE");
+		printError("or   /opt/Xilinx/Vivado/VERSION/data/xicom/xusb_xp2.hex for Vivado");
+		printError("or use -DISE_DIR=/opt/Xilinx/14.7 / -DVIVADO_DIR=/opt/Xilinx/Vivado/VERSION at build time");
+		throw std::runtime_error("xilinxPlatformCableUSB: missing firmware");
 	}
-	printInfo("firmware_file : " + firmware_file);
 
 	try {
-		fx2 = std::make_unique<FX2_ll>(vid, pid, XPCU_INITIALIZED_VID,
-				XPCU_INITIALIZED_PID, firmware_file);
+		fx2 = std::make_unique<FX2_ll>(XPCU_DEFAULT_VID, uninit_pid,
+				vid, pid, firmware_file);
 	} catch (std::exception &e) {
 		printError(e.what());
 		throw std::runtime_error("lowlevel init failed");
 	}
 
-	fx2->set_interface_alt_setting(0, 1);
+	/* some clones only provide alt setting 0 */
+	if (!fx2->set_interface_alt_setting(0, 1))
+		fx2->set_interface_alt_setting(0, 0);
 
 	displayCableVersion();
 
