@@ -219,6 +219,15 @@ class Xilinx: public Device, FlashInterface {
 		bool zynqmp_init(const std::string &family);
 
 		/*!
+		 * \brief compare bitstream IDCODE with the target (7-series only).
+		 *        Throw a runtime_error when they differ
+		 * \param[in] bit: parsed bitstream
+		 * \param[in] is_reversed: true if bits are reversed within each byte
+		 */
+		void check_bitstream_idcode(ConfigBitstreamParser *bit,
+			bool is_reversed);
+
+		/*!
 		 * \brief with xilinx devices SPI flash direct access is not possible
 		 * 		so a bridge must be loaded in RAM to access flash
 		 * 	\return false if missing device mode, true otherwise

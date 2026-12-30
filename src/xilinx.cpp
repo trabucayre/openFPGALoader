@@ -662,6 +662,34 @@ uint32_t Xilinx::idCode()
 	return id;
 }
 
+void Xilinx::check_bitstream_idcode(ConfigBitstreamParser *bit,
+	bool is_reversed)
+{
+	const uint32_t idcode = _jtag->get_target_device_id();
+	const std::string family = fpga_list[idcode].family;
+
+	/* BitParser::get_idcode only knows the 7-series bitstream layout */
+	if (family.substr(0, 8) != "artix a7" && family != "spartan7" &&
+			family != "kintex7" && family != "zynq")
+		return;
+
+	const uint32_t bit_idcode = BitParser::get_idcode(bit->getData(),
+		bit->getLength() / 8, is_reversed);
+	if (bit_idcode == 0) {
+		printWarn("No IDCODE in " + bit->getFilename() +
+			": can't check if it matches the target");
+		return;
+	}
+
+	/* highest nibble is the silicon revision */
+	if ((bit_idcode & 0x0fffffff) != (idcode & 0x0fffffff)) {
+		char mess[256];
+		snprintf(mess, 256, "mismatch between target's idcode and bitstream idcode\n"
+			"\tbitstream has 0x%08X hardware requires 0x%08x", bit_idcode, idcode);
+		throw std::runtime_error(mess);
+	}
+}
+
 void Xilinx::program(unsigned int offset, bool unprotect_flash)
 {
 	ConfigBitstreamParser *bit = nullptr;
@@ -705,10 +733,12 @@ void Xilinx::program(unsigned int offset, bool unprotect_flash)
 	try {
 		if (_flash_chips & PRIMARY_FLASH) {
 			open_bitfile(_filename, _file_extension, &bit, reverse, _verbose);
+			check_bitstream_idcode(bit, reverse);
 		}
 		if (_flash_chips & SECONDARY_FLASH) {
 			open_bitfile(_secondary_filename, _secondary_file_extension,
 				&secondary_bit, reverse, _verbose);
+			check_bitstream_idcode(secondary_bit, reverse);
 		}
 	} catch (std::exception &e) {
 		if (bit)
@@ -812,6 +842,7 @@ bool Xilinx::load_bridge()
 		printSuccess("Use: " + bridge.getFilename());
 
 		bridge.parse();
+		check_bitstream_idcode(&bridge, true);
 		if (_fpga_family == SPARTAN3_FAMILY)
 			xc3s_flow_program(&bridge);
 		else
@@ -846,6 +877,7 @@ bool Xilinx::load_bpi_bridge()
 		printSuccess("Use: " + bridge.getFilename());
 
 		bridge.parse();
+		check_bitstream_idcode(&bridge, true);
 		program_mem(&bridge);
 	} catch (std::exception &e) {
 		printError(e.what());
