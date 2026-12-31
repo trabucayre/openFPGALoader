@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>TinyProg notes &#8212; openFPGALoader: universal utility for programming FPGA latest documentation</title>
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../_static/alabaster.css?v=27fed22d" />
+    <script src="../_static/documentation_options.js?v=c6e86fd7"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Anlogic notes" href="../vendors/anlogic.html" />
+    <link rel="prev" title="Cables" href="../compatibility/cable.html" />
+   
+  <link rel="stylesheet" href="../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="tinyprog-notes">
+<span id="tinyprog"></span><h1>TinyProg notes<a class="headerlink" href="#tinyprog-notes" title="Link to this heading">¶</a></h1>
+<p>The <strong>TinyProg</strong> cable driver implements communication with the
+<a class="reference external" href="https://github.com/tinyfpga/TinyFPGA-Bootloader">TinyFPGA bootloader</a>.</p>
+<p>To use this driver, you must explicitly select it on the command line with
+either <code class="docutils literal notranslate"><span class="pre">--tinyprog</span></code> (optionally with <code class="docutils literal notranslate"><span class="pre">-c</span> <span class="pre">tinyprog</span></code>) or the board shortcut
+<code class="docutils literal notranslate"><span class="pre">-b</span> <span class="pre">tinyFPGABX</span></code>. <code class="docutils literal notranslate"><span class="pre">-c</span> <span class="pre">tinyprog</span></code> alone is not enough.</p>
+<section id="device-selection">
+<h2>Device selection<a class="headerlink" href="#device-selection" title="Link to this heading">¶</a></h2>
+<p>There are three ways to specify the TinyProg device to use.</p>
+<p><strong>1. Automatic detection (no option required)</strong></p>
+<p>When only one TinyProg device is connected, the device path is resolved
+automatically and no additional device-selection option is needed:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>openFPGALoader<span class="w"> </span>-b<span class="w"> </span>tinyFPGABX<span class="w"> </span>&lt;bitfile&gt;.bit
+</pre></div>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Automatic detection only works when exactly one TinyProg device is
+connected. If multiple devices are present, the list of detected devices
+is displayed: use one of the options below.</p>
+</div>
+<p><strong>2. By serial device path (``-d``/``–device``)</strong></p>
+<p>On Linux, the device appears as <code class="docutils literal notranslate"><span class="pre">/dev/ttyACMx</span></code>:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>openFPGALoader<span class="w"> </span>-b<span class="w"> </span>tinyFPGABX<span class="w"> </span>-d<span class="w"> </span>/dev/ttyACM0<span class="w"> </span>&lt;bitfile&gt;.bit
+</pre></div>
+</div>
+<p>On macOS, the device appears as <code class="docutils literal notranslate"><span class="pre">/dev/cu.usbmodemXXX</span></code>:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>openFPGALoader<span class="w"> </span>-b<span class="w"> </span>tinyFPGABX<span class="w"> </span>-d<span class="w"> </span>/dev/cu.usbmodem1101<span class="w"> </span>&lt;bitfile&gt;.bit
+</pre></div>
+</div>
+<p>On Windows, the device appears as a <code class="docutils literal notranslate"><span class="pre">COMx</span></code> port (check Device Manager
+under <em>Ports (COM &amp; LPT)</em> to find the assigned number):</p>
+<div class="highlight-bat notranslate"><div class="highlight"><pre><span></span>openFPGALoader -b tinyFPGABX -d COM3 <span class="p">&lt;</span>bitfile<span class="p">&gt;</span>.bit
+</pre></div>
+</div>
+<p>For <code class="docutils literal notranslate"><span class="pre">COM10</span></code> and higher the path is accepted with or without the
+<code class="docutils literal notranslate"><span class="pre">\\.\</span></code> prefix – <code class="docutils literal notranslate"><span class="pre">openFPGALoader</span></code> adds it automatically when needed:</p>
+<div class="highlight-bat notranslate"><div class="highlight"><pre><span></span>openFPGALoader -b tinyFPGABX -d COM12 <span class="p">&lt;</span>bitfile<span class="p">&gt;</span>.bit
+</pre></div>
+</div>
+<p><strong>3. By USB bus and device number (``–busdev-num``)</strong></p>
+<p>On Linux/macOS, use <code class="docutils literal notranslate"><span class="pre">--scan-usb</span></code> to find the bus and device numbers (and
+the associated serial device path). On Windows, they are displayed when
+more than one device is detected.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>openFPGALoader<span class="w"> </span>--scan-usb
+empty
+Bus<span class="w"> </span>device<span class="w"> </span>vid:pid<span class="w">       </span>probe_type<span class="w"> </span>manufacturer<span class="w"> </span>serial<span class="w"> </span>path<span class="w">         </span>product
+<span class="m">001</span><span class="w"> </span><span class="m">004</span><span class="w">    </span>0x1d50:0x6130<span class="w"> </span>tinyprog<span class="w">   </span>none<span class="w">         </span>none<span class="w">   </span>/dev/ttyACM0<span class="w"> </span>none
+</pre></div>
+</div>
+<p>Then pass them as <code class="docutils literal notranslate"><span class="pre">bus_num:device_addr</span></code>:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>openFPGALoader<span class="w"> </span>-b<span class="w"> </span>tinyFPGABX<span class="w"> </span>--busdev-num<span class="w"> </span><span class="m">1</span>:4<span class="w"> </span>&lt;bitfile&gt;.bit
+</pre></div>
+</div>
+</section>
+<section id="programming">
+<h2>Programming<a class="headerlink" href="#programming" title="Link to this heading">¶</a></h2>
+<p>Program a bitstream into the <code class="docutils literal notranslate"><span class="pre">userimage</span></code> section:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>openFPGALoader<span class="w"> </span>-b<span class="w"> </span>tinyFPGABX<span class="w"> </span>&lt;bitfile&gt;.bit
+</pre></div>
+</div>
+<p>Program a bitstream into <code class="docutils literal notranslate"><span class="pre">userimage</span></code> and an additional file into
+<code class="docutils literal notranslate"><span class="pre">userdata</span></code>:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>openFPGALoader<span class="w"> </span>-b<span class="w"> </span>tinyFPGABX<span class="w"> </span>&lt;bitfile&gt;.bit<span class="w"> </span>--user-flash<span class="w"> </span>&lt;bin&gt;.&lt;ext&gt;
+</pre></div>
+</div>
+</section>
+<section id="bootloader-update">
+<h2>Bootloader update<a class="headerlink" href="#bootloader-update" title="Link to this heading">¶</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>This operation updates the bootloader. If flashing fails, the board may
+become unavailable through the TinyProg protocol and require recovery via
+direct SPI access.</p>
+</div>
+<section id="download-official-update-files">
+<h3>Download official update files<a class="headerlink" href="#download-official-update-files" title="Link to this heading">¶</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>openFPGALoader<span class="w"> </span>-b<span class="w"> </span>tinyFPGABX<span class="w"> </span>--bootloader-update
+</pre></div>
+</div>
+<p>This command downloads the required files from GitHub and writes them to SPI
+flash.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>This mode requires <code class="docutils literal notranslate"><span class="pre">openFPGALoader</span></code> to be built with
+<code class="docutils literal notranslate"><span class="pre">-DENABLE_TINYPROG_FETCH_BOOTLOADER=ON</span></code> (OpenSSL required).</p>
+</div>
+</section>
+<section id="use-explicit-files">
+<h3>Use explicit files<a class="headerlink" href="#use-explicit-files" title="Link to this heading">¶</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>openFPGALoader<span class="w"> </span>-b<span class="w"> </span>tinyFPGABX<span class="w"> </span>--bootloader-update<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>&lt;tinyfpga_bx_fw.bin&gt;<span class="w"> </span>--user-flash<span class="w"> </span>&lt;stage_one.bin&gt;
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">&lt;tinyfpga_bx_fw.bin&gt;</span></code> is the final bootloader, <code class="docutils literal notranslate"><span class="pre">&lt;stage_one.bin&gt;</span></code> the
+temporary image used to write it.</p>
+<p>The default file manifest used by TinyFPGA can be found
+<a class="reference external" href="https://tinyfpga.com/update/tinyfpga-bx/bootloader.json">here</a>.</p>
+</section>
+</section>
+<section id="recovery-after-a-failed-bootloader-update">
+<h2>Recovery after a failed bootloader update<a class="headerlink" href="#recovery-after-a-failed-bootloader-update" title="Link to this heading">¶</a></h2>
+<p>In some cases, a bootloader update may fail and leave the board in a broken
+state. If that happens, the TinyProg protocol is no longer available and the
+bootloader must be flashed again through direct SPI access.</p>
+<p>The figure below shows the required pin mapping for an FT2232.</p>
+<img alt="TinyFPGA BX recovery pinout with FT2232" src="https://github.com/user-attachments/assets/d3e04eb8-1c3f-4a63-97c6-f28cd07709c4" />
+<p>After wiring the FTDI adapter, flash the bootloader with:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>openFPGALoader<span class="w"> </span>-b<span class="w"> </span>ice40_generic<span class="w"> </span>tinyfpga_bx_fw.bin
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">tinyfpga_bx_fw.bin</span></code> can be downloaded
+<a class="reference external" href="https://github.com/tinyfpga/TinyFPGA-Bootloader/releases/download/1.0.1/tinyfpga_bx_fw.bin">here</a>.</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../index.html">openFPGALoader: universal utility for programming FPGA</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">User Guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../guide/first-steps.html">First steps with openFPGALoader</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guide/install.html">Installing openFPGALoader</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guide/troubleshooting.html">Troubleshooting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../guide/advanced.html">Advanced usage of openFPGALoader</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Compatibility</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../compatibility/fpga.html">FPGAs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../compatibility/board.html">Boards</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../compatibility/cable.html">Cables</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#">TinyProg notes</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Vendors</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../vendors/anlogic.html">Anlogic notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../vendors/colognechip.html">Cologne Chip notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../vendors/efinix.html">Efinix notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../vendors/gowin.html">Gowin notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../vendors/intel.html">Intel notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../vendors/lattice.html">Lattice notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../vendors/xilinx.html">Xilinx notes</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Development</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../todo.html">To Do</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../index.html">Documentation overview</a><ul>
+  <li><a href="../compatibility/cable.html">Cables</a><ul>
+      <li>Previous: <a href="../compatibility/cable.html" title="previous chapter">Cables</a></li>
+      <li>Next: <a href="../vendors/anlogic.html" title="next chapter">Anlogic notes</a></li>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2019-2022, Gwenhael Goavec-Merou and contributors.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.2.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="../_sources/cables/tinyprog.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>
