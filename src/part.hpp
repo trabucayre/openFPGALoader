@@ -88,6 +88,8 @@ static std::map <uint32_t, fpga_model> fpga_list = {
 	{0x11c10093, {"xilinx", "spartan3e", "xc3s100e", 6}},
 	{0x11c1a093, {"xilinx", "spartan3e", "xc3s250e", 6}},
 	{0x01c22093, {"xilinx", "spartan3e", "xc3s500e", 6}},
+	{0x01c2e093, {"xilinx", "spartan3e", "xc3s1200e", 6}},
+	{0x01c3a093, {"xilinx", "spartan3e", "xc3s1600e", 6}},
 
 	/* Xilinx Spartan6 */
 	{0x04001093, {"xilinx", "spartan6", "xc6slx9",         6}},
