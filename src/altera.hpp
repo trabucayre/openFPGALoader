@@ -6,6 +6,7 @@
 #ifndef SRC_ALTERA_HPP_
 #define SRC_ALTERA_HPP_
 
+#include <chrono>
 #include <string>
 
 #include "device.hpp"
@@ -101,7 +102,7 @@ class Altera: public Device, FlashInterface {
 		/*     agilex specific    */
 		/**************************/
 		bool agilex_poll_status(uint64_t *expected, uint64_t *mask, uint32_t check_len,
-			int max_poll=50);
+			std::chrono::milliseconds timeout = std::chrono::seconds(1));
 		bool agilex_send_instruction(const uint8_t *cmd, const uint64_t *tx,
 			uint64_t *rx, uint32_t length);
 		bool agilex_isc_init();
