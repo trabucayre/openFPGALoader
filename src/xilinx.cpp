@@ -369,7 +369,9 @@ Xilinx::Xilinx(Jtag *jtag, const std::string &filename,
 		_secondary_file_extension = secondary_filename.substr(
 			secondary_filename.find_last_of(".") + 1);
 		_mode = Device::SPI_MODE;
-		if (!(_device_package == "xcvu9p-flga2104" || _device_package == "xcvu9p-flgb2104" || _device_package == "xcku5p-ffvb676" || _device_package == "xcku040-ffva1156")) {
+		if (!(_device_package == "xcvu9p-flga2104" || _device_package == "xcvu9p-flgb2104" ||
+				_device_package == "xcvu33p-fsvh2104" || _device_package == "xcvu35p-fsvh2104" ||
+				_device_package == "xcku5p-ffvb676" || _device_package == "xcku040-ffva1156")) {
 			throw std::runtime_error("Error: secondary flash unavailable");
 		}
 	}
@@ -429,8 +431,13 @@ Xilinx::Xilinx(Jtag *jtag, const std::string &filename,
 		_fpga_family = VIRTEXUSP_FAMILY;
 		if (model == "xcvu19p")
 			_ircode_map = ircode_mapping.at("virtexusp_vu19p");
-		else if (model == "xcvu7p")
+		else if (model == "xcvu7p" || model == "xcvu35p")
+			/* 2 SLRs (IR 12 bits), SLR0 master: same opcodes */
 			_ircode_map = ircode_mapping.at("virtexusp_vu7p");
+		else if (_irlen == 6)
+			/* monolithic parts (xcvu3p, xcvu33p): 6-bit opcodes,
+			 * not the 3-SLR VU9P table */
+			_ircode_map = ircode_mapping.at("default");
 		else
 			_ircode_map = ircode_mapping.at("virtexusp");
 	} else if (family.substr(0, 8) == "spartan3") {
@@ -928,7 +935,8 @@ float Xilinx::get_spiOverJtag_version()
 
 	/* Select the correct device and its associated USER4 register */
 	if (fpga_list[idcode].family == "virtexusp" &&
-			fpga_list[idcode].model == "xcvu7p") {
+			(fpga_list[idcode].model == "xcvu7p" ||
+			 fpga_list[idcode].model == "xcvu35p")) {
 		_jtag->shiftIR(get_ircode(_ircode_map, "USER4"), NULL, _irlen);
 	}
 	else if (fpga_list[idcode].family == "virtexusp" &&
