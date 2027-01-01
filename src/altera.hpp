@@ -93,6 +93,7 @@ class Altera: public Device, FlashInterface {
 			STRATIXV_FAMILY  = 4,
 			AGILEX3_FAMILY   = 5,
 			AGILEX5_FAMILY   = 6,
+			AGILEX5_SOC_FAMILY = 7,
 			CYCLONE_MISC     = 10, // Fixme: idcode shared
 			UNKNOWN_FAMILY   = 999
 		};
@@ -105,6 +106,8 @@ class Altera: public Device, FlashInterface {
 		bool agilex_send_instruction(const uint8_t *cmd, const uint64_t *tx,
 			uint64_t *rx, uint32_t length);
 		bool agilex_isc_init();
+		/* SoC only: refresh the JTAG chain after agilex_isc_init */
+		void agilex_soc_update_chain();
 		bool agilex_exit_and_conf_done();
 		bool agilex_load_bitstream(const uint8_t *data, const uint32_t length);
 		bool agilex_program();
