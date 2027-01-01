@@ -25,6 +25,7 @@ endif()
 set(CMAKE_C_FLAGS_INIT "--target=${WINDOWS_TARGET_TRIPLE}")
 set(CMAKE_CXX_FLAGS_INIT "--target=${WINDOWS_TARGET_TRIPLE}")
 
+option(WINDOWS_CROSSCOMPILE "Enable cross-compile on windows" ON)
 option(CROSS_COMPILE_DEPS "Download and build Windows dependencies for cross-compilation" ON)
 
 set(CROSS_DEPS_DIR "${CMAKE_BINARY_DIR}/cross-deps" CACHE PATH "Directory for cross-compiled dependencies")
